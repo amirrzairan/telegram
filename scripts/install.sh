@@ -201,6 +201,8 @@ cat <<SUMMARY
     systemctl restart ${SERVICE_NAME}
     journalctl -u ${SERVICE_NAME} -f
 
-  🔒 برای وبهوک تلگرام یک دامنه HTTPS لازم است (Nginx + Certbot).
+  🔒 وبهوک به HTTPS عمومی معتبر نیاز دارد؛ polling بدون وبهوک نیز ممکن است.
+  📖 راهنمای دامنه و وبهوک: ${APP_DIR}/docs/https-webhook-fa.md
+  🩺 بررسی پس از پیکربندی: bash ${APP_DIR}/scripts/check-webhook.sh
 ==================================================================
 SUMMARY
