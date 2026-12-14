@@ -19,6 +19,7 @@ Pages.dashboard = {
     const todayFa = new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     el.innerHTML = `
       <div class="hero-banner">
+        <div class="hero-orbit" aria-hidden="true"><span>✦</span><i></i><b>✈</b></div>
         <div>
           <span class="hero-eyebrow">نمای کلی فضای کاری <span>✦</span></span>
           <h3>${greeting}، ${UI.esc(adminName)} 👋</h3>
@@ -34,7 +35,7 @@ Pages.dashboard = {
       </div>
       ${!d.health.telegram_configured ? `<div class="alert alert-warn">⚠️ هنوز ربات تلگرامی اضافه نکرده‌اید. از بخش <a href="#/bots" style="font-weight:700;text-decoration:underline">ربات‌ها</a> توکن ربات را ثبت کنید و از بخش <a href="#/channels" style="font-weight:700;text-decoration:underline">کانال‌ها</a> کانال خود را متصل کنید.</div>` : ''}
       <div class="section-heading"><div><span>گزارش لحظه‌ای</span><h3>وضعیت کسب‌وکار</h3></div><p>نمایی از فعالیت‌های شما</p></div>
-      <div class="grid grid-4">
+      <div class="grid grid-4 dashboard-stats">
         ${statCard('👥', 'کل کاربران', s.users, '#229ed9', `<span class="stat-delta delta-up">+${UI.num(s.new_users_today)} امروز</span>`)}
         ${statCard('📢', 'کانال‌ها', s.channels, '#7c5cff')}
         ${statCard('🧩', 'لندینگ‌ها', s.landing_pages, '#f59e0b', `<span class="stat-delta" style="color:var(--muted)">${UI.num(s.landing_visits)} بازدید</span>`)}
