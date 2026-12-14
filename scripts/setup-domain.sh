@@ -2,12 +2,32 @@
 # Configure the existing HTTPS virtual host for this project's fixed domain.
 # Never deletes a webhook, creates certificates, or replaces the site's root.
 set -euo pipefail
+# Non-interactive sudo sessions may omit system administration directories.
+PATH="${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin:/usr/bin:/bin"
+export PATH
 APP_DIR="${APP_DIR:-/opt/teligram-suite}"
 SERVICE_NAME="${SERVICE_NAME:-teligram-suite}"
 ENV_FILE="${APP_DIR}/.env"
 [ "$(id -u)" -eq 0 ] || { echo 'لطفاً دستور را با sudo اجرا کنید.' >&2; exit 1; }
 [ -f "$ENV_FILE" ] || { echo 'فایل .env نصب برنامه پیدا نشد؛ ابتدا برنامه را نصب کنید.' >&2; exit 1; }
-command -v node >/dev/null && command -v nginx >/dev/null && command -v curl >/dev/null || { echo 'Node، nginx و curl لازم هستند.' >&2; exit 1; }
+missing=0
+for program in node nginx curl; do
+  if command -v "$program" >/dev/null 2>&1; then
+    printf '✓ %s: %s\n' "$program" "$(command -v "$program")"
+  else
+    printf '✗ %s در مسیر اجرایی یافت نشد.\n' "$program" >&2
+    missing=1
+  fi
+done
+if [ "$missing" -ne 0 ]; then
+  cat >&2 <<'HELP'
+هیچ تغییری در برنامه یا Nginx اعمال نشد.
+برای بررسی روی سرور: sudo bash -c 'command -v node; command -v nginx; command -v curl; ss -ltnp | grep -E ":(80|443) "'
+اگر nginx یافت نشد، پیش از نصب بررسی کنید سایت فعلی از چه وب‌سرور یا پراکسی استفاده می‌کند؛ نصب خودکار ممکن است با سایت موجود تداخل ایجاد کند.
+راهنما: /opt/teligram-suite/docs/https-webhook-fa.md
+HELP
+  exit 1
+fi
 # Use the existing port; do not evaluate the .env as a shell script.
 PORT="$(node - "$ENV_FILE" <<'NODE'
 const fs = require('node:fs');
