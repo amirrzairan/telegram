@@ -32,6 +32,9 @@ A complete self-hosted dashboard to manage Telegram bots, channels & groups, sch
 curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash
 ```
 
+این دستور آخرین **commit منتشرشده روی شاخهٔ `main`** را نصب می‌کند، نه تغییرات شاخه‌ها یا Pull Requestهای ادغام‌نشده. برای به‌روزرسانی نصب قبلی هم همین دستور را دوباره اجرا کنید؛ فایل `.env`، پایگاه داده و نشست‌های موجود حفظ می‌شوند و سرویس مجدداً راه‌اندازی می‌شود. اگر دریافت کد ناموفق باشد یا فایل‌های کد محلی تغییر کرده باشند، نصب متوقف می‌شود. پیش از به‌روزرسانی از داده‌ها نسخهٔ پشتیبان بگیرید. اگر مسیر نصب قدیمی مخزن Git نیست، ابتدا از `.env` و پوشهٔ `data` نسخهٔ پشتیبان بگیرید و در مسیر خالی نصب کنید.
+
+
 اسکریپت به‌صورت خودکار:
 1. Node.js 22 را نصب می‌کند (در صورت نبود)
 2. کاربر سیستمی `teligram` می‌سازد
@@ -52,7 +55,7 @@ curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/i
 sudo bash /opt/teligram-suite/scripts/install.sh --uninstall
 ```
 
-یا از نسخهٔ کلون‌شده:
+یا با اجرای اسکریپت از یک نسخهٔ کلون‌شده (کد نصب‌شده همچنان از آخرین `main` دریافت می‌شود):
 
 ```bash
 git clone https://github.com/amirrzairan/telegram.git
