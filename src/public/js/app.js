@@ -156,7 +156,9 @@ const App = {
     const page = routes[pageKey] || routes.dashboard;
 
     document.querySelectorAll('#nav a').forEach((a) => {
-      a.classList.toggle('active', a.dataset.route === name);
+      const active = a.dataset.route === name;
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     document.getElementById('page-title').textContent = page.title || 'پنل';
     document.getElementById('topbar-actions').innerHTML = page.actions || '';
@@ -172,7 +174,7 @@ const App = {
       content.innerHTML = `<div class="card"><div class="card-body">${UI.empty('⚠️', err.message || 'خطا در بارگذاری')}</div></div>`;
     }
     this.progressDone();
-    document.getElementById('sidebar')?.classList.remove('open');
+    this.closeSidebar();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
@@ -226,7 +228,11 @@ const App = {
     };
 
     const sidebar = document.getElementById('sidebar');
-    document.getElementById('menu-toggle').onclick = () => sidebar.classList.toggle('open');
+    const menuToggle = document.getElementById('menu-toggle');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    this.closeSidebar = () => { sidebar.classList.remove('open'); backdrop.classList.remove('visible'); menuToggle.setAttribute('aria-expanded', 'false'); };
+    menuToggle.onclick = () => { const open = sidebar.classList.toggle('open'); backdrop.classList.toggle('visible', open); menuToggle.setAttribute('aria-expanded', String(open)); };
+    backdrop.onclick = () => this.closeSidebar();
     document.getElementById('collapse-btn').onclick = () => {
       const shell = document.getElementById('app-shell');
       this.applyCollapsed(!shell.classList.contains('sidebar-collapsed'));
@@ -235,7 +241,7 @@ const App = {
     this.initPalette();
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { UI.closeModal(); this.closePalette?.(); }
+      if (e.key === 'Escape') { UI.closeModal(); this.closePalette?.(); this.closeSidebar?.(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openPalette?.(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
