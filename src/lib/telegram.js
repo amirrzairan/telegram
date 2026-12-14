@@ -23,6 +23,7 @@ async function setWebhook(botToken, url, secretToken) {
 }
 
 async function deleteWebhook(botToken) { return call(botToken, 'deleteWebhook'); }
+async function getWebhookInfo(botToken) { return call(botToken, 'getWebhookInfo'); }
 
 async function sendMessage(botToken, chatId, text, extra = {}) {
   return call(botToken, 'sendMessage', {
@@ -58,17 +59,19 @@ async function handleUpdate(bot, update) {
   event('telegram_message_in', 'bot', bot.id, { chatId });
 
   const rules = db.prepare('SELECT * FROM auto_replies WHERE enabled = 1 AND (bot_id = ? OR bot_id IS NULL) ORDER BY id DESC').all(bot.id);
-  const lower = text.toLowerCase();
+  const normalize = (value) => String(value).normalize('NFKC').toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u064b-\u065f\u0670\u200c\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim();
+  const lower = normalize(text);
   let ruleMatched = false;
   for (const rule of rules) {
-    const trigger = rule.trigger_text.toLowerCase();
+    const trigger = normalize(rule.trigger_text);
+    if (!trigger) continue;
     const matched = rule.match_type === 'exact' ? lower.trim() === trigger.trim()
       : rule.match_type === 'starts' ? lower.startsWith(trigger)
       : lower.includes(trigger);
     if (!matched) continue;
     ruleMatched = true;
     try {
-      await sendMessage(bot.token, chatId, rule.reply_text, { reply_to_message_id: msg.message_id });
+      await sendMessage(bot.token, chatId, rule.reply_text, { parse_mode: null, reply_to_message_id: msg.message_id });
       db.prepare('UPDATE auto_replies SET hits = hits + 1 WHERE id = ?').run(rule.id);
       db.prepare('INSERT INTO messages (bot_id, chat_id, direction, text) VALUES (?, ?, ?, ?)')
         .run(bot.id, chatId, 'out', rule.reply_text);
@@ -89,4 +92,4 @@ async function handleUpdate(bot, update) {
   return { handled: true, chatId };
 }
 
-module.exports = { call, getMe, setWebhook, deleteWebhook, sendMessage, sendPhoto, sendMedia, getChat, getChatMemberCount, getUpdates, handleUpdate };
+module.exports = { call, getMe, setWebhook, deleteWebhook, getWebhookInfo, sendMessage, sendPhoto, sendMedia, getChat, getChatMemberCount, getUpdates, handleUpdate };

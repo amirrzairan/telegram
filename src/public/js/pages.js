@@ -225,7 +225,7 @@ Pages.bots = {
   async render(el) {
     const data = await API.get('/bots');
     el.innerHTML = `
-      <div class="alert">💡 توکن ربات را از <b>@BotFather</b> در تلگرام بگیرید. برای دریافت پیام‌ها، وبهوک ربات را تنظیم کنید.</div>
+      <div class="alert">💡 برای دریافت پیام‌ها، ربات بدون وبهوک از polling استفاده می‌کند؛ در صورت تنظیم وبهوک، آدرس HTTPS باید از تلگرام قابل دسترسی باشد. برای پاسخ، در بخش پاسخ خودکار قانون بسازید.</div>
       ${data.items.length ? `<div class="grid grid-2">${data.items.map((b) => `
         <div class="card hoverable">
           <div class="card-body">
@@ -241,6 +241,7 @@ Pages.bots = {
             <div class="kv"><span>تاریخ افزودن</span><span class="cell-sub">${UI.date(b.created_at)}</span></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
               <button class="btn btn-ghost btn-sm" data-test-bot="${b.id}">🔌 تست اتصال</button>
+              <button class="btn btn-ghost btn-sm" data-delivery-bot="${b.id}">📨 وضعیت دریافت</button>
               <button class="btn btn-success btn-sm" data-webhook-bot="${b.id}">🔗 تنظیم وبهوک</button>
               ${b.webhook_set ? `<button class="btn btn-ghost btn-sm" data-del-webhook="${b.id}">حذف وبهوک</button>` : ''}
               <button class="btn btn-ghost btn-sm" data-default-bot="${b.id}">⭐ پیش‌فرض</button>
@@ -257,6 +258,22 @@ Pages.bots = {
         b.disabled = true; b.textContent = 'در حال تست…';
         try { const r = await API.post(`/bots/${b.dataset.testBot}/test`); UI.success(`اتصال برقرار است: @${r.me.username || r.me.first_name}`); }
         catch (e) { UI.error(e.message); } finally { b.disabled = false; b.textContent = '🔌 تست اتصال'; }
+      };
+    });
+    el.querySelectorAll('[data-delivery-bot]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          const r = await API.get(`/bots/${b.dataset.deliveryBot}/delivery-status`);
+          let detail = !r.enabled ? 'ربات غیرفعال است.'
+            : r.webhook_configured && !r.telegram_webhook_active ? 'پنل وبهوک را فعال می‌داند، اما تلگرام وبهوکی ندارد. وبهوک را دوباره تنظیم یا حذف کنید.'
+            : !r.webhook_configured && r.telegram_webhook_active ? 'وبهوکی خارج از این پنل روی ربات فعال است. برای استفاده از polling باید وبهوک را آگاهانه حذف کنید.'
+            : r.webhook_configured ? 'وبهوک در تلگرام ثبت شده است؛ ثبت شدن لزوماً به معنی رسیدن پیام نیست.'
+            : !r.polling_enabled ? 'دریافت polling غیرفعال است.'
+            : r.polling?.ok === false ? 'دریافت polling ناموفق است؛ دسترسی سرور به تلگرام را بررسی کنید.'
+            : r.polling?.ok ? 'آخرین بررسی polling موفق بود.' : 'هنوز وضعیت polling بررسی نشده است؛ چند ثانیه دیگر تلاش کنید.';
+          UI.modal({ title: 'وضعیت دریافت پیام', body: `<p>${UI.esc(detail)}</p><p>پیام‌های منتظر در تلگرام: ${UI.num(r.pending_updates)}</p>${r.webhook_last_error ? `<p>آخرین خطای وبهوک: ${UI.esc(r.webhook_last_error)}</p>` : ''}<p class="cell-sub">برای تست، یک قانون فعال برای «قیمت» و در صورت نیاز قانونی جداگانه برای /start بسازید.</p>` });
+        } catch (err) { UI.error(err.message); } finally { b.disabled = false; }
       };
     });
     el.querySelectorAll('[data-webhook-bot]').forEach((b) => {
@@ -569,7 +586,7 @@ Pages['auto-replies'] = {
   async render(el) {
     const [data, bots] = await Promise.all([API.get('/auto-replies'), API.get('/bots')]);
     el.innerHTML = `
-      <div class="alert">💬 وقتی کاربر پیامی حاوی کلمه کلیدی بفرستد، ربات به‌صورت خودکار پاسخ می‌دهد.</div>
+      <div class="alert">💬 ابتدا قانون فعال برای ربات موردنظر بسازید (مثلاً کلمه «قیمت»). برای /start یک قانون جداگانه لازم است. سپس در بخش ربات‌ها «وضعیت دریافت» را بررسی کنید.</div>
       <div class="card">
         <div class="card-body no-pad">
           ${data.items.length ? `<div class="table-wrap"><table>

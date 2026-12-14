@@ -55,10 +55,23 @@ router.post('/:id/test', async (req, res) => {
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
+router.get('/:id/delivery-status', async (req, res) => {
+  const bot = db.prepare('SELECT id, token, enabled, webhook_set FROM bots WHERE id = ?').get(req.params.id);
+  if (!bot) return res.status(404).json({ error: 'ربات یافت نشد' });
+  try {
+    const info = await tg.getWebhookInfo(bot.token);
+    const poller = req.app.locals.telegramPoller;
+    res.json({ enabled: !!bot.enabled, webhook_configured: !!bot.webhook_set,
+      telegram_webhook_active: !!info.url, pending_updates: info.pending_update_count || 0,
+      webhook_last_error: info.last_error_message || '',
+      polling_enabled: !!poller?.enabled, polling: poller?.status(bot.id) || null });
+  } catch (err) { res.status(502).json({ error: 'بررسی وضعیت تلگرام ناموفق بود؛ اتصال سرور به تلگرام را بررسی کنید.' }); }
+});
+
 router.post('/:id/webhook', async (req, res) => {
   const bot = db.prepare('SELECT * FROM bots WHERE id = ?').get(req.params.id);
   if (!bot) return res.status(404).json({ error: 'ربات یافت نشد' });
-  const reqBase = `${req.protocol}://${req.get('host')}${req.baseUrl || ''}`;
+  const reqBase = `${req.protocol}://${req.get('host')}${req.app.locals.basePath || ''}`;
   const base = (req.body?.public_url || get('public_url', '') || reqBase).replace(/\/$/, '');
   if (!/^https:\/\//.test(base)) return res.status(400).json({ error: 'آدرس عمومی باید با https شروع شود (مثلاً از دامنه یا تونل استفاده کنید)' });
   try {
