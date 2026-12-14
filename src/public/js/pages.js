@@ -272,7 +272,7 @@ Pages.bots = {
             : !r.polling_enabled ? 'دریافت polling غیرفعال است.'
             : r.polling?.ok === false ? 'دریافت polling ناموفق است؛ دسترسی سرور به تلگرام را بررسی کنید.'
             : r.polling?.ok ? 'آخرین بررسی polling موفق بود.' : 'هنوز وضعیت polling بررسی نشده است؛ چند ثانیه دیگر تلاش کنید.';
-          UI.modal({ title: 'وضعیت دریافت پیام', body: `<p>${UI.esc(detail)}</p><p>پیام‌های منتظر در تلگرام: ${UI.num(r.pending_updates)}</p>${r.webhook_last_error ? `<p>آخرین خطای وبهوک: ${UI.esc(r.webhook_last_error)}</p>` : ''}<p class="cell-sub">برای تست، یک قانون فعال برای «قیمت» و در صورت نیاز قانونی جداگانه برای /start بسازید.</p>` });
+          UI.modal({ title: 'وضعیت دریافت پیام', body: `<p>${UI.esc(detail)}</p><p>پیام‌های منتظر در تلگرام: ${UI.num(r.pending_updates)}</p>${r.webhook_last_error ? `<p>آخرین خطای وبهوک: ${UI.esc(r.webhook_last_error)}</p>` : ''}${/503|502|504/.test(r.webhook_last_error || '') ? '<p class="alert alert-warn">پاسخ سرور عمومی ناموفق است. سرویس برنامه و سلامت محلی و سپس پراکسی HTTPS را بررسی کنید. خطای قبلی ممکن است پس از رفع مشکل مدتی باقی بماند.</p>' : ''}<p class="cell-sub">برای تست، یک قانون فعال برای «قیمت» و در صورت نیاز قانونی جداگانه برای /start بسازید.</p>` });
         } catch (err) { UI.error(err.message); } finally { b.disabled = false; }
       };
     });
