@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node test/smoke.js && node test/installer.js && node test/ai-reply.js && node test/bot-replies.js && node test/telegram-polling.js && node test/webhook-url.js && node test/nginx-subpath.js && node test/check-webhook.js",
+    "test": "node test/smoke.js && node test/installer.js && node test/ai-reply.js && node test/bot-replies.js && node test/telegram-polling.js && node test/webhook-url.js && node test/nginx-subpath.js && node test/check-webhook.js && node test/apply-existing-nginx.js && node test/setup-domain.js",
     "setup": "bash scripts/install.sh --no-start",
     "seed": "node scripts/seed-demo.js",
     "install:local": "bash scripts/install.sh"

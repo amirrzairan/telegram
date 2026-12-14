@@ -1,0 +1,34 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { apply, findServers } = require('../scripts/apply-existing-nginx');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nginx-apply-'));
+try {
+  const config = path.join(tmp, 'site.conf');
+  const includePath = '/etc/nginx/snippets/teligram-suite-subpath.conf';
+  const original = 'server {\n listen 443 ssl;\n server_name insta.amirrezasalehi.ir;\n location / { proxy_pass http://127.0.0.1:8080; }\n}\n';
+  fs.writeFileSync(config, original);
+  const calls = [];
+  const run = (cmd, args) => { calls.push([cmd, ...args]); if (args[0] === '-T') return `# configuration file ${config}:\n`; return ''; };
+  const options = { domain: 'insta.amirrezasalehi.ir', base: '/telegram', includePath, root: tmp, run };
+  const result = apply(options);
+  const changed = fs.readFileSync(config, 'utf8');
+  assert.ok(changed.includes(`include ${includePath};`));
+  assert.ok(changed.includes('location / { proxy_pass http://127.0.0.1:8080; }'));
+  assert.equal(fs.readFileSync(result.backup, 'utf8'), original);
+  assert.ok(calls.some(c => c[0] === 'nginx' && c[1] === '-t'));
+  assert.ok(calls.some(c => c[0] === 'systemctl' && c[1] === 'reload'));
+  assert.equal(apply(options).already, true);
+  assert.equal(fs.readFileSync(config, 'utf8'), changed);
+  fs.writeFileSync(config, original.replace('location / {', 'location /telegram/ {'));
+  assert.throws(() => apply(options), /location/);
+  fs.writeFileSync(config, original + original);
+  assert.throws(() => apply(options), /2/);
+  fs.writeFileSync(config, original);
+  assert.throws(() => apply({ ...options, run: (cmd, args) => { if (args[0] === '-T') return `# configuration file ${config}:\n`; if (cmd === 'nginx' && args[0] === '-t') throw Error('bad config'); return ''; } }), /بازگردانده/);
+  assert.equal(fs.readFileSync(config, 'utf8'), original, 'rollback restores original content');
+  assert.equal(findServers('server { listen 80; server_name insta.amirrezasalehi.ir; }', options.domain, options.base, includePath).length, 0);
+  console.log('✅ Safe nginx configuration application tests passed!');
+} finally { fs.rmSync(tmp, { recursive: true, force: true }); }
