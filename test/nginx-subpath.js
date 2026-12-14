@@ -17,8 +17,18 @@ try {
   assert.match(content, /location \^~ \/telegram\//);
   assert.match(content, /proxy_pass http:\/\/127\.0\.0\.1:3000;/);
   assert.doesNotMatch(content, /server\s*\{/);
-  assert.notEqual(run().status, 0, 'existing snippet is never overwritten');
+  const mtime = fs.statSync(file).mtimeMs;
+  const again = run();
+  assert.equal(again.status, 0, 'identical snippet is reusable');
+  assert.match(again.stdout, /already exists and matches/);
   assert.equal(fs.readFileSync(file, 'utf8'), content);
+  assert.equal(fs.statSync(file).mtimeMs, mtime, 'identical file is not rewritten');
+  fs.writeFileSync(file, '# custom configuration\n');
+  assert.notEqual(run().status, 0, 'different snippet is not overwritten');
+  assert.equal(fs.readFileSync(file, 'utf8'), '# custom configuration\n');
+  fs.unlinkSync(file);
+  fs.symlinkSync(path.join(tmp, 'missing'), file);
+  assert.notEqual(run().status, 0, 'symlink including dangling symlink is refused');
   assert.notEqual(run('/bad;path').status, 0, 'invalid path is rejected');
   console.log('✅ Nginx sub-path snippet tests passed!');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
