@@ -58,7 +58,8 @@ router.post('/:id/test', async (req, res) => {
 router.post('/:id/webhook', async (req, res) => {
   const bot = db.prepare('SELECT * FROM bots WHERE id = ?').get(req.params.id);
   if (!bot) return res.status(404).json({ error: 'ربات یافت نشد' });
-  const base = (req.body?.public_url || get('public_url', '') || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const reqBase = `${req.protocol}://${req.get('host')}${req.baseUrl || ''}`;
+  const base = (req.body?.public_url || get('public_url', '') || reqBase).replace(/\/$/, '');
   if (!/^https:\/\//.test(base)) return res.status(400).json({ error: 'آدرس عمومی باید با https شروع شود (مثلاً از دامنه یا تونل استفاده کنید)' });
   try {
     const url = `${base}/api/webhook/telegram/${bot.id}`;

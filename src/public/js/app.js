@@ -165,16 +165,35 @@ const App = {
 
     const content = document.getElementById('content');
     content.innerHTML = UI.loading();
+    this.progressStart();
     try {
       await page.render(content, { params, query });
     } catch (err) {
       content.innerHTML = `<div class="card"><div class="card-body">${UI.empty('⚠️', err.message || 'خطا در بارگذاری')}</div></div>`;
     }
+    this.progressDone();
     document.getElementById('sidebar')?.classList.remove('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
   refresh() {
     return this.route();
+  },
+
+  progressStart() {
+    const bar = document.getElementById('route-progress');
+    if (!bar) return;
+    bar.classList.remove('done');
+    bar.classList.add('active');
+    bar.style.width = '';
+    setTimeout(() => { bar.style.width = '78%'; }, 30);
+  },
+  progressDone() {
+    const bar = document.getElementById('route-progress');
+    if (!bar) return;
+    bar.classList.remove('active');
+    bar.classList.add('done');
+    setTimeout(() => { bar.classList.remove('done'); bar.style.width = ''; }, 500);
   },
 
   init() {

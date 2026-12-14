@@ -16,13 +16,21 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 const env = { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_PATH: path.join(tmp, 'app.db'), WA_DATA_DIR: path.join(tmp, 'wa'), ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'admin123' };
 
+const BASE_PATH = '/telegram';
+const PORT2 = PORT + 1;
+const BASE2 = `http://127.0.0.1:${PORT2}${BASE_PATH}`;
+const env2 = { ...env, PORT: String(PORT2), BASE_PATH, DB_PATH: path.join(tmp, 'app2.db'), WA_DATA_DIR: path.join(tmp, 'wa2') };
+
 const server = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+const server2 = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], { env: env2, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';
 server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
+server2.stdout.on('data', (d) => { serverLog += '[subpath] ' + d; });
+server2.stderr.on('data', (d) => { serverLog += '[subpath] ' + d; });
 
-async function req(method, url, body, token) {
-  const res = await fetch(BASE + url, {
+async function req(method, url, body, token, base = BASE) {
+  const res = await fetch(base + url, {
     method,
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -34,7 +42,11 @@ async function req(method, url, body, token) {
 
 async function waitForServer() {
   for (let i = 0; i < 80; i++) {
-    try { const r = await fetch(BASE + '/api/health'); if (r.ok) return; } catch { /* retry */ }
+    try {
+      const r = await fetch(BASE + '/api/health');
+      const r2 = await fetch(BASE2 + '/api/health');
+      if (r.ok && r2.ok) return;
+    } catch { /* retry */ }
     await new Promise((r) => setTimeout(r, 150));
   }
   throw new Error('Server did not start:\n' + serverLog);
@@ -155,13 +167,56 @@ async function waitForServer() {
     r = await req('DELETE', `/api/users/${userId}`, null, token);
     assert.strictEqual(r.status, 200);
 
-    console.log('✅ All smoke tests passed!');
+    // --- sub-path mode (BASE_PATH=/telegram) ---
+    r = await req('GET', '/api/health', null, null, BASE2);
+    assert.strictEqual(r.status, 200, 'subpath health ok');
+    assert.strictEqual(r.data.base_path, BASE_PATH, 'health reports base_path');
+    r = await req('POST', '/api/auth/login', { username: 'admin', password: 'admin123' }, null, BASE2);
+    assert.strictEqual(r.status, 200, 'subpath login ok');
+    const token2 = r.data.token;
+    r = await req('GET', '/api/dashboard', null, token2, BASE2);
+    assert.strictEqual(r.status, 200, 'subpath dashboard ok');
+    // API should NOT be available at root when BASE_PATH is set
+    r = await req('GET', '/api/dashboard', null, token2, `http://127.0.0.1:${PORT2}`);
+    assert.strictEqual(r.status, 404, 'root api disabled in subpath mode');
+    // HTML references the base path
+    let htmlRes = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/`);
+    assert.strictEqual(htmlRes.status, 200, 'subpath admin html served');
+    let html = await htmlRes.text();
+    assert.ok(html.includes(`window.__BASE_PATH__ = "${BASE_PATH}"`), 'base path injected in admin html');
+    assert.ok(!html.includes('__BASE__'), 'no leftover __BASE__ placeholder');
+    // assets + landing under subpath
+    r = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/css/app.css`);
+    assert.strictEqual(r.status, 200, 'subpath asset ok');
+    r = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/js/api.js`);
+    assert.strictEqual(r.status, 200, 'subpath js ok');
+    r = await req('POST', '/api/landing', { slug: 'course', title: 'دوره زیرمسیر' }, token2, BASE2);
+    assert.strictEqual(r.status, 201, 'subpath landing created');
+    const pageId2 = r.data.id;
+    r = await req('POST', `/api/landing/${pageId2}/publish`, {}, token2, BASE2);
+    assert.strictEqual(r.data.published, true, 'subpath landing published');
+    r = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/p/course`);
+    assert.strictEqual(r.status, 200, 'subpath landing html served');
+    html = await r.text();
+    assert.ok(html.includes(`const BASE = "${BASE_PATH}"`), 'base path injected in landing html');
+    r = await req('GET', '/api/public/landing/course', null, null, BASE2);
+    assert.strictEqual(r.status, 200, 'subpath public landing api ok');
+    r = await req('POST', '/api/public/landing/course/submit', { name: 'تست زیرمسیر', phone: '989120000001' }, null, BASE2);
+    assert.strictEqual(r.status, 201, 'subpath landing submit ok', BASE2);
+    // root redirects to base path
+    r = await fetch(`http://127.0.0.1:${PORT2}/`, { redirect: 'manual' });
+    assert.strictEqual(r.status, 302, 'root redirects to base path');
+    assert.strictEqual(r.headers.get('location'), BASE_PATH, 'redirect target is base path');
+
+    console.log('✅ All smoke tests passed (root + /telegram sub-path)!');
     server.kill();
+    server2.kill();
     process.exit(0);
   } catch (err) {
     console.error('❌ Test failed:', err.message);
     console.error('--- server log ---\n' + serverLog.slice(-2000));
     server.kill();
+    if (typeof server2 !== 'undefined') server2.kill();
     process.exit(1);
   }
 })();

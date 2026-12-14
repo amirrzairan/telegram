@@ -4,14 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>صفحه فرود</title>
-  <link rel="stylesheet" href="/css/landing.css">
+  <base href="__BASE__/">
+  <link rel="stylesheet" href="__BASE__/css/landing.css">
 </head>
 <body>
   <div id="lp-root"><div class="lp-loading">در حال بارگذاری…</div></div>
   <div id="lp-toast" class="lp-toast hidden"></div>
   <script>
   (async function () {
-    const slug = decodeURIComponent(location.pathname.split('/').pop() || '');
+    const pathParts = location.pathname.split('/').filter(Boolean);
+    const slug = decodeURIComponent(pathParts[pathParts.length - 1] || '');
+    // BASE injected by server ("" or "/telegram")
+    const BASE = "__BASE__";
     const root = document.getElementById('lp-root');
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const toast = (msg) => {
@@ -21,7 +25,7 @@
     };
     let page;
     try {
-      const res = await fetch(`/api/public/landing/${encodeURIComponent(slug)}`);
+      const res = await fetch(`${BASE}/api/public/landing/${encodeURIComponent(slug)}`);
       if (!res.ok) throw new Error('not found');
       page = await res.json();
     } catch {
@@ -106,7 +110,14 @@
       }
     };
 
+    const hasForm = (page.blocks || []).some((b) => b.type === 'form');
     root.innerHTML = `
+      <header class="lp-topbar" id="lp-topbar">
+        <div class="lp-container">
+          <strong><span class="lp-brand-dot">✈</span>${esc(page.title)}</strong>
+          ${hasForm ? '<a class="lp-btn lp-btn-primary" href="#lead-form">ثبت‌نام سریع</a>' : ''}
+        </div>
+      </header>
       <main class="lp-main">${(page.blocks || []).map(blockHtml).join('') || `<section class="lp-section"><div class="lp-container"><h1>${esc(page.title)}</h1><p>${esc(page.description || '')}</p></div></section>`}</main>
       <footer class="lp-footer"><div class="lp-container">© ${new Date().getFullYear()} ${esc(page.title)} — طراحی‌شده با Teligram Suite</div></footer>`;
 
@@ -120,7 +131,7 @@
         fd.forEach((v, k) => { payload[k] = String(v).trim(); });
         btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'در حال ارسال…';
         try {
-          const res = await fetch(`/api/public/landing/${encodeURIComponent(slug)}/submit`, {
+          const res = await fetch(`${BASE}/api/public/landing/${encodeURIComponent(slug)}/submit`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
           });
           const data = await res.json().catch(() => ({}));
@@ -133,6 +144,11 @@
         }
       };
     });
+
+    const topbar = document.getElementById('lp-topbar');
+    const onScroll = () => topbar && topbar.classList.toggle('scrolled', window.scrollY > 30);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
     // Smooth scroll for in-page anchors
     root.querySelectorAll('a[href^="#"]').forEach((a) => {

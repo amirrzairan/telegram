@@ -20,6 +20,7 @@ APP_DIR="${APP_DIR:-/opt/teligram-suite}"
 SERVICE_NAME="${SERVICE_NAME:-teligram-suite}"
 SERVICE_USER="${SERVICE_USER:-teligram}"
 PORT="${PORT:-3000}"
+BASE_PATH="${BASE_PATH:-}"
 ADMIN_USERNAME="${APP_ADMIN_USER:-admin}"
 ADMIN_PASSWORD="${APP_ADMIN_PASS:-admin123}"
 NO_START=0
@@ -30,6 +31,7 @@ for arg in "$@"; do
     --no-start) NO_START=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --port=*) PORT="${arg#*=}" ;;
+    --base-path=*) BASE_PATH="${arg#*=}" ;;
     --dir=*) APP_DIR="${arg#*=}" ;;
     *) echo "Unknown argument: $arg"; exit 1 ;;
   esac
@@ -120,6 +122,7 @@ if [ ! -f "$APP_DIR/.env" ]; then
   cat > "$APP_DIR/.env" <<ENV
 PORT=${PORT}
 HOST=0.0.0.0
+BASE_PATH=${BASE_PATH}
 ADMIN_USERNAME=${ADMIN_USERNAME}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 ENV
@@ -184,7 +187,7 @@ cat <<SUMMARY
 ==================================================================
   ✅  نصب Teligram Suite کامل شد!
 ==================================================================
-  🌐 آدرس پنل مدیریت:   http://${IP_ADDR}:${PORT}
+  🌐 آدرس پنل مدیریت:   http://${IP_ADDR}:${PORT}${BASE_PATH}
   👤 نام کاربری:        ${ADMIN_USERNAME}
   🔑 رمز عبور:          ${ADMIN_PASSWORD}   ← حتماً از بخش تنظیمات تغییر دهید!
   📁 مسیر نصب:          ${APP_DIR}

@@ -436,3 +436,48 @@ tbody tr:hover { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Route progress bar ---------- */
+.route-progress {
+  position: fixed; top: 0; right: 0; height: 3px; width: 0; z-index: 500;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 0 0 0 99px; opacity: 0; pointer-events: none;
+  transition: width .35s var(--ease), opacity .25s;
+  box-shadow: 0 0 12px rgba(31, 155, 224, .55);
+}
+.route-progress.active { opacity: 1; width: 72%; }
+.route-progress.done { opacity: 0; width: 100%; transition: width .15s, opacity .35s .15s; }
+
+/* ---------- Dashboard hero ---------- */
+.hero-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  padding: 22px 24px; border-radius: var(--radius); position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #0f3d63 0%, #1b6fa8 55%, #6a4fe0 135%);
+  color: #fff; box-shadow: 0 18px 50px -22px rgba(15, 61, 99, .7);
+}
+.hero-banner::before {
+  content: ''; position: absolute; inset: -40% -10% auto auto; width: 320px; height: 320px;
+  background: radial-gradient(circle, rgba(255,255,255,.22) 0%, transparent 65%); pointer-events: none;
+}
+.hero-banner h3 { font-size: 20px; font-weight: 900; margin: 0 0 4px; }
+.hero-banner p { margin: 0; opacity: .88; font-size: 13px; }
+.hero-banner .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.hero-banner .btn-hero {
+  background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .28);
+  backdrop-filter: blur(6px);
+}
+.hero-banner .btn-hero:hover { background: rgba(255, 255, 255, .26); }
+.hero-banner .hero-date { font-size: 12px; opacity: .8; margin-top: 8px; }
+
+/* ---------- Table row link hover ---------- */
+tbody tr { position: relative; }
+.td-actions .icon-btn { border: 1px solid transparent; }
+.td-actions .icon-btn:hover { border-color: var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
+
+/* ---------- Scroll fade for wide tables ---------- */
+.table-wrap { scrollbar-width: thin; }
+
+/* ---------- Focus visibility ---------- */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; box-shadow: var(--ring); border-radius: 10px;
+}
