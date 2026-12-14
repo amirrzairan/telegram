@@ -24,7 +24,7 @@ Pages.whatsapp = {
                   ${s.status === 'disconnected' ? `<button class="btn btn-success btn-xs" data-wa-start="${s.id}">اتصال</button>` : ''}
                   ${s.status === 'connected' ? `<button class="btn btn-ghost btn-xs" data-wa-stop="${s.id}">قطع</button><button class="btn btn-danger btn-xs" data-wa-logout="${s.id}">خروج</button>` : ''}
                   ${s.status === 'qr' || s.status === 'connecting' ? `<button class="btn btn-ghost btn-xs" data-wa-stop="${s.id}">لغو</button>` : ''}
-                  <button class="icon-btn" data-del-wa="${s.id}">🗑</button>
+                  <button class="icon-btn" title="حذف سشن" data-del-wa="${s.id}">${Icons.trash}</button>
                 </div></td>
               </tr>`).join('')}</tbody></table></div>` : UI.empty('🟢', 'هنوز سشن واتساپی ندارید', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="wa-add-empty">+ ساخت سشن و اتصال</button>')}
           </div>
@@ -144,7 +144,7 @@ Pages.landing = {
               <td><div class="td-actions">
                 <a class="btn btn-ghost btn-xs" href="#/landing/${p.id}">🧩 ویرایشگر</a>
                 <button class="icon-btn" title="${p.published ? 'لغو انتشار' : 'انتشار'}" data-pub-lp="${p.id}">${p.published ? '🔒' : '🚀'}</button>
-                <button class="icon-btn" data-del-lp="${p.id}">🗑</button>
+                <button class="icon-btn" title="حذف" data-del-lp="${p.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('🧩', 'هنوز لندینگی نساخته‌اید', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="lp-add-empty">+ ساخت اولین لندینگ</button>')}
         </div>
@@ -206,8 +206,8 @@ Pages['landing-builder'] = {
         <div class="block-meta"><strong>${t.label}</strong><small>${UI.esc(preview || '—')}</small></div>
         <button class="icon-btn" data-up-block="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
         <button class="icon-btn" data-down-block="${i}" ${i === blocks.length - 1 ? 'disabled' : ''}>↓</button>
-        <button class="icon-btn" data-edit-block="${i}">✏️</button>
-        <button class="icon-btn" data-del-block="${i}">🗑</button>
+        <button class="icon-btn" title="ویرایش بلوک" data-edit-block="${i}">${Icons.edit}</button>
+        <button class="icon-btn" title="حذف بلوک" data-del-block="${i}">${Icons.trash}</button>
       </div>`;
     };
     el.innerHTML = `
@@ -405,7 +405,7 @@ Pages.settings = {
               <td class="cell-main">${UI.esc(a.username)}</td>
               <td>${UI.statusBadge(a.role)}</td>
               <td class="cell-sub">${UI.date(a.created_at)}</td>
-              <td>${admins.items.length > 1 ? `<button class="icon-btn" data-del-admin="${a.id}">🗑</button>` : ''}</td>
+              <td>${admins.items.length > 1 ? `<button class="icon-btn" title="حذف ادمین" data-del-admin="${a.id}">${Icons.trash}</button>` : ''}</td>
             </tr>`).join('')}</tbody></table></div>
         </div>
       </div>`;

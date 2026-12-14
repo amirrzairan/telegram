@@ -8,8 +8,8 @@ Pages.dashboard = {
     const d = await API.get('/dashboard');
     const s = d.stats;
     const statCard = (icon, label, value, color, sub = '') => `
-      <div class="card stat-card">
-        <div class="stat-top"><span class="stat-icon" style="background:${color}1a">${icon}</span>${sub}</div>
+      <div class="card stat-card hoverable" style="--stat-tint:${color}1f">
+        <div class="stat-top"><span class="stat-icon">${icon}</span>${sub}</div>
         <div class="stat-value">${UI.num(value)}</div>
         <div class="stat-label">${label}</div>
       </div>`;
@@ -111,9 +111,9 @@ Pages.users = {
               <td>${UI.badge(u.source || 'admin', 'gray')}</td>
               <td class="cell-sub">${UI.dateShort(u.created_at)}</td>
               <td><div class="td-actions">
-                <button class="icon-btn" title="ویرایش" data-edit-user="${u.id}">✏️</button>
-                <button class="icon-btn" title="${u.status === 'active' ? 'غیرفعال کردن' : 'فعال کردن'}" data-toggle-user="${u.id}" data-status="${u.status}">${u.status === 'active' ? '⏸' : '▶️'}</button>
-                <button class="icon-btn" title="حذف" data-del-user="${u.id}">🗑</button>
+                <button class="icon-btn" title="ویرایش" data-edit-user="${u.id}">${Icons.edit}</button>
+                <button class="icon-btn" title="${u.status === 'active' ? 'غیرفعال کردن' : 'فعال کردن'}" data-toggle-user="${u.id}" data-status="${u.status}">${u.status === 'active' ? Icons.pause : Icons.play}</button>
+                <button class="icon-btn" title="حذف" data-del-user="${u.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>
             <div class="pagination">
@@ -206,7 +206,7 @@ Pages.bots = {
     el.innerHTML = `
       <div class="alert">💡 توکن ربات را از <b>@BotFather</b> در تلگرام بگیرید. برای دریافت پیام‌ها، وبهوک ربات را تنظیم کنید.</div>
       ${data.items.length ? `<div class="grid grid-2">${data.items.map((b) => `
-        <div class="card">
+        <div class="card hoverable">
           <div class="card-body">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
               <span style="font-size:26px">🤖</span>
@@ -299,9 +299,9 @@ Pages.channels = {
               <td>${UI.num(c.members_count)}</td>
               <td>${UI.esc(c.bot_name || '—')}</td>
               <td><div class="td-actions">
-                <button class="icon-btn" title="همگام‌سازی" data-sync-ch="${c.id}">🔄</button>
+                <button class="icon-btn" title="همگام‌سازی با تلگرام" data-sync-ch="${c.id}">${Icons.refresh}</button>
                 <a class="icon-btn" href="#/posts?channel=${c.id}" title="پست‌ها">📝</a>
-                <button class="icon-btn" title="حذف" data-del-ch="${c.id}">🗑</button>
+                <button class="icon-btn" title="حذف" data-del-ch="${c.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('📢', 'هنوز کانالی اضافه نشده', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="ch-add-empty">+ افزودن کانال</button>')}
         </div>
@@ -380,9 +380,9 @@ Pages.posts = {
               <td class="cell-sub">${p.status === 'scheduled' ? UI.date(p.scheduled_at) : UI.date(p.published_at || p.created_at)}</td>
               <td><div class="td-actions">
                 ${p.status !== 'published' ? `<button class="btn btn-success btn-xs" data-publish="${p.id}">🚀 انتشار</button>` : ''}
-                ${p.status === 'published' ? `<button class="icon-btn" title="حذف از تلگرام" data-del-tg="${p.id}">🗑</button>` : ''}
-                <button class="icon-btn" title="ویرایش" data-edit-post="${p.id}">✏️</button>
-                <button class="icon-btn" title="حذف" data-del-post="${p.id}">✕</button>
+                ${p.status === 'published' ? `<button class="icon-btn" title="حذف از تلگرام" data-del-tg="${p.id}">${Icons.trash}</button>` : ''}
+                <button class="icon-btn" title="ویرایش" data-edit-post="${p.id}">${Icons.edit}</button>
+                <button class="icon-btn" title="حذف پست" data-del-post="${p.id}">✕</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('📝', 'هنوز پستی ساخته نشده', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="post-add-empty">+ ساخت اولین پست</button>')}
         </div>
@@ -467,8 +467,8 @@ Pages.campaigns = {
               <td class="cell-sub">${UI.date(c.sent_at || c.created_at)}</td>
               <td><div class="td-actions">
                 ${c.status !== 'sending' ? `<button class="btn btn-success btn-xs" data-send-camp="${c.id}">🚀 ارسال</button>` : ''}
-                <button class="icon-btn" title="گزارش" data-log-camp="${c.id}">📋</button>
-                <button class="icon-btn" title="حذف" data-del-camp="${c.id}">🗑</button>
+                <button class="icon-btn" title="گزارش ارسال" data-log-camp="${c.id}">📋</button>
+                <button class="icon-btn" title="حذف" data-del-camp="${c.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('🚀', 'هنوز کمپینی نساخته‌اید', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="camp-add-empty">+ ساخت کمپین</button>')}
         </div>
@@ -561,8 +561,8 @@ Pages['auto-replies'] = {
               <td>${UI.num(r.hits)}</td>
               <td>${r.enabled ? UI.badge('فعال', 'green') : UI.badge('غیرفعال', 'gray')}</td>
               <td><div class="td-actions">
-                <button class="icon-btn" data-toggle-ar="${r.id}" data-enabled="${r.enabled}">${r.enabled ? '⏸' : '▶️'}</button>
-                <button class="icon-btn" data-del-ar="${r.id}">🗑</button>
+                <button class="icon-btn" title="${r.enabled ? 'غیرفعال کردن' : 'فعال کردن'}" data-toggle-ar="${r.id}" data-enabled="${r.enabled}">${r.enabled ? Icons.pause : Icons.play}</button>
+                <button class="icon-btn" title="حذف" data-del-ar="${r.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('💬', 'هنوز قانونی ندارید', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="ar-add-empty">+ قانون جدید</button>')}
         </div>
