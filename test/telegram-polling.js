@@ -1,0 +1,30 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { createPoller } = require('../src/lib/telegram-polling');
+(async () => {
+  const bots = [{ id: 1, token: 'a' }, { id: 2, token: 'b' }];
+  const calls = [], handled = [];
+  let fail = true;
+  const poller = createPoller({ listBots: () => bots, getUpdates: async (token, offset) => {
+    calls.push([token, offset]);
+    if (token === 'a' && fail) throw Error('temporary');
+    return offset ? [] : [{ update_id: token === 'a' ? 100 : 2 }];
+  }, handleUpdate: async (bot, u) => { handled.push([bot.id, u.update_id]); }, log: { error() {} } });
+  await poller.tick();
+  assert.equal(poller.status(1).ok, false);
+  assert.deepEqual(handled, [[2, 2]], 'one failed bot must not block others');
+  fail = false;
+  await poller.tick();
+  assert.deepEqual(calls, [['a', 0], ['b', 0], ['a', 0], ['b', 3]], 'offsets belong to each bot');
+  await poller.tick();
+  assert.deepEqual(calls.slice(-2), [['a', 101], ['b', 3]]);
+  assert.equal(poller.status(1).ok, true);
+  let resolve;
+  let invocations = 0;
+  const slow = createPoller({ listBots: () => [bots[0]], getUpdates: () => { invocations++; return new Promise(r => { resolve = r; }); }, handleUpdate: async () => {} });
+  const first = slow.tick(); await slow.tick();
+  assert.equal(invocations, 1, 'overlapping ticks are suppressed'); resolve([]); await first;
+  const off = createPoller({ enabled: false, listBots: () => { throw Error('should not run'); } });
+  await off.tick(); assert.equal(off.enabled, false);
+  console.log('✅ Telegram polling tests passed!');
+})().catch(err => { console.error(err); process.exitCode = 1; });

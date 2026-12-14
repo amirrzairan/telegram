@@ -35,6 +35,7 @@ const BASE_PATH = (() => {
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.locals.basePath = BASE_PATH;
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
@@ -65,7 +66,7 @@ api.post('/webhook/telegram/:botId', async (req, res) => {
   if (!bot) return res.sendStatus(404);
   const secret = get(`webhook_secret_${bot.id}`, '');
   const header = req.headers['x-telegram-bot-api-secret-token'];
-  if (secret && header !== secret) return res.sendStatus(401);
+  if (!secret || header !== secret) return res.sendStatus(401);
   res.json({ ok: true });
   try { await tg.handleUpdate(bot, req.body); }
   catch (err) { console.error('[webhook]', err.message); }
@@ -137,19 +138,16 @@ app.use((err, req, res, next) => {
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 
-// For local testing / webhook-less mode: optional polling for bots
-if (process.env.TELEGRAM_POLLING === '1') {
-  let offset = 0;
-  setInterval(async () => {
-    const bots = db.prepare('SELECT * FROM bots WHERE enabled = 1 AND webhook_set = 0').all();
-    for (const bot of bots) {
-      try {
-        const updates = await tg.getUpdates(bot.token, offset);
-        for (const u of updates) { offset = Math.max(offset, u.update_id + 1); await tg.handleUpdate(bot, u); }
-      } catch { /* ignore */ }
-    }
-  }, 3000).unref?.();
-}
+// Poll enabled bots that have no configured webhook. Webhook and polling are
+// mutually exclusive for a bot; never delete an existing Telegram webhook here.
+const poller = require('./lib/telegram-polling').createPoller({
+  enabled: process.env.TELEGRAM_POLLING !== '0',
+  listBots: () => db.prepare('SELECT * FROM bots WHERE enabled = 1 AND webhook_set = 0').all(),
+  getUpdates: tg.getUpdates,
+  handleUpdate: tg.handleUpdate,
+});
+app.locals.telegramPoller = poller;
+poller.start();
 
 const server = app.listen(PORT, HOST, () => {
   const publicBase = BASE_PATH;
