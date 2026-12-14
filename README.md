@@ -97,9 +97,17 @@ sudo bash /opt/teligram-suite/scripts/setup-nginx.sh panel.example.com you@examp
 # 1) نصب با BASE_PATH
 curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash -s -- --base-path=/telegram
 
-# 2) پیکربندی Nginx برای دامنه + زیرمسیر
+# 2) ساخت قطعهٔ تنظیم Nginx (اعمال خودکار نمی‌شود)
 sudo bash /opt/teligram-suite/scripts/setup-nginx.sh insta.example.com you@example.com /telegram
 ```
+
+اسکریپت در حالت زیرمسیر فقط فایل `/etc/nginx/snippets/teligram-suite-subpath.conf` را می‌سازد و تنظیمات فعال Nginx یا سایت موجود را تغییر نمی‌دهد. پس از پشتیبان‌گیری از تنظیمات Nginx، خط زیر را **داخل بلوک server مربوط به HTTPS همین دامنه** اضافه کنید (اگر location مشابه وجود دارد ابتدا تعارض را برطرف کنید):
+
+```nginx
+include /etc/nginx/snippets/teligram-suite-subpath.conf;
+```
+
+در فایل `/opt/teligram-suite/.env` مقدار `BASE_PATH=/telegram` و پورتی که در قطعهٔ Nginx تنظیم شده است را بررسی کنید، سپس `sudo systemctl restart teligram-suite` و `sudo nginx -t && sudo systemctl reload nginx` را اجرا کنید. ساخت snippet به‌تنهایی پنل یا HTTPS را فعال نمی‌کند و گواهی جدید نمی‌گیرد.
 
 سپس در پنل → **تنظیمات** → «آدرس عمومی» را `https://insta.example.com/telegram` قرار دهید. لندینگ‌ها هم در `https://insta.example.com/telegram/p/<slug>` منتشر می‌شوند و وبهوک تلگرام روی `https://insta.example.com/telegram/api/webhook/telegram/<botId>` خواهد بود.
 
@@ -196,3 +204,17 @@ MIT
 صندوق گفتگو پیام‌های دریافت‌شدهٔ ربات‌های متصل و پاسخ دستی اپراتور را نمایش می‌دهد؛ این بخش حساب شخصی تلگرام یا تاریخچهٔ آن را به پنل متصل نمی‌کند. دریافت پیام نیازمند وبهوک تنظیم‌شده یا polling است. ربات فقط به گفتگوهایی دسترسی دارد که تلگرام به آن ارسال می‌کند.
 
 قوانین «پاسخ خودکار» اولویت دارند. پاسخ هوش مصنوعی فقط برای پیام متنی خصوصی بدون قانون منطبق و با تنظیم هر دو متغیر `OPENAI_API_KEY` و `AI_BUSINESS_CONTEXT` در فایل `.env` فعال می‌شود؛ سپس سرویس را مجدداً راه‌اندازی کنید. `OPENAI_MODEL` اختیاری است. متن سؤال مشتری برای تولید پاسخ به OpenAI ارسال می‌شود؛ پیش از فعال‌سازی دربارهٔ حریم خصوصی به کاربران اطلاع دهید و اطلاعات حساس در متن راهنما قرار ندهید. در صورت خطای سرویس، پاسخ هوش مصنوعی ارسال نمی‌شود. کیفیت پاسخ را پیش از استفاده بررسی کنید.
+
+### عیب‌یابی خطای 503 وبهوک
+
+503 به معنی پاسخ ناموفق از مسیر عمومی است، نه لزوماً مشکل قانون پاسخ. از سرور اجرا کنید (اگر پورت یا مسیر نصب سفارشی است آنها را جایگزین کنید):
+
+```bash
+sudo systemctl status teligram-suite --no-pager
+sudo journalctl -u teligram-suite -n 80 --no-pager
+curl -i http://127.0.0.1:3000/telegram/api/health
+curl -i https://insta.amirrezasalehi.ir/telegram/api/health
+sudo nginx -t
+```
+
+اگر درخواست محلی ناموفق است، وضعیت سرویس، PORT و BASE_PATH را بررسی کنید؛ اگر محلی 200 است ولی عمومی 503، بلوک HTTPS فعال، proxy_pass، سرویس یا پراکسی بالادستی و خطای Nginx را بررسی کنید. Nginx برای یک hostname بلوک server جدا را به بلوک HTTPS موجود اضافه نمی‌کند؛ تنظیم location باید در همان بلوک فعال باشد. پیش از تغییر از تنظیمات نسخه پشتیبان بگیرید و خروجی‌های دارای توکن یا اطلاعات خصوصی را به اشتراک نگذارید. پس از رفع خطا، وضعیت دریافت را دوباره بررسی کنید؛ خطای قبلی ممکن است موقتاً در وضعیت تلگرام باقی بماند.

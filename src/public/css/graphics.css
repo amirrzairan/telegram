@@ -55,3 +55,23 @@
  .dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.stat-card { min-height:130px; padding:15px; }.stat-card .stat-value { font-size:24px; }
 }
 @media(max-width:380px) { .dashboard-stats { grid-template-columns:1fr; }.hero-banner .btn-hero { padding:8px; } }
+/* Refined workspace surfaces and designer signature */
+.designer-credit { border-top:1px solid var(--border); padding:13px 8px 0; color:var(--muted); font-size:10px; display:flex; justify-content:space-between; gap:6px; }
+.designer-credit strong { color:var(--text-2); font-weight:700; }
+.sidebar-collapsed .designer-credit,.pre-collapsed .designer-credit { display:none; }
+.hero-banner { background:radial-gradient(circle at 12% 18%,rgba(159,229,184,.22),transparent 27%),linear-gradient(120deg,#054f50,#078b7b 70%,#115c61); }
+.hero-banner .hero-actions .btn-hero:first-child { color:#075b52; background:#e5f8ee; border-color:transparent; }
+.hero-banner .hero-actions .btn-hero:first-child:hover { background:#fff; }
+.hero-banner .hero-orbit { box-shadow:0 0 65px rgba(157,232,201,.15); }
+.dashboard-stats .stat-card { transition:transform .2s,box-shadow .2s,border-color .2s; }
+.dashboard-stats .stat-card:hover { border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); box-shadow:0 15px 32px rgba(12,100,84,.11); }
+.dashboard-stats .stat-card .stat-top { margin-bottom:12px; }
+.card-head { border-bottom:1px solid var(--border); padding-bottom:16px; }
+.card-head + .card-body { padding-top:20px; }
+.card-head + .card-body.no-pad { padding-top:0; }
+.login-layout { box-shadow:0 35px 90px rgba(13,57,49,.2); }
+.login-intro { background:radial-gradient(circle at 12% 76%,rgba(179,236,180,.3),transparent 38%),linear-gradient(155deg,#064d50,#0d8d7c); }
+.intro-footer { border-top:1px solid rgba(255,255,255,.17); padding-top:18px; }
+.inbox-thread-head { box-shadow:0 3px 12px rgba(22,63,54,.03); }
+.inbox-contact.selected { background:linear-gradient(270deg,var(--primary-soft),transparent); }
+@media(max-width:800px) { .designer-credit { font-size:10px; }.card-head { padding:18px 18px 14px; }.card-body { padding:18px; }.card-body.no-pad { padding:0; } }

@@ -9,7 +9,7 @@
 #    sudo bash scripts/setup-nginx.sh insta.example.com you@example.com /telegram
 #
 #  The third argument (or BASE_PATH env) puts the panel under a sub-path.
-#  The script also sets BASE_PATH in the app's .env and restarts the service.
+#  Sub-path mode creates a snippet for manual inclusion in the existing TLS server.
 # ==============================================================================
 set -euo pipefail
 
@@ -31,46 +31,57 @@ BASE_PATH="${BASE_PATH#/}"
 log() { printf "\033[1;36m▸ %s\033[0m\n" "$*"; }
 export DEBIAN_FRONTEND=noninteractive
 
+# A separate server block for the same hostname does NOT extend an existing
+# HTTPS virtual host and can break the root site. Generate only a location
+# snippet; the administrator must include it in the existing TLS server block.
+if [ -n "$BASE_PATH" ]; then
+  [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "Invalid domain" >&2; exit 1; }
+  [[ "$BASE_PATH" =~ ^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || { echo "Invalid base path" >&2; exit 1; }
+  [[ "$APP_PORT" =~ ^[0-9]+$ ]] && [ "$APP_PORT" -ge 1 ] && [ "$APP_PORT" -le 65535 ] || { echo "Invalid port" >&2; exit 1; }
+  SNIPPETS_DIR="${NGINX_SNIPPETS_DIR:-/etc/nginx/snippets}"
+  mkdir -p "$SNIPPETS_DIR"
+  SNIPPET="${SNIPPETS_DIR}/teligram-suite-subpath.conf"
+  if [ -e "$SNIPPET" ]; then
+    echo "Snippet already exists: $SNIPPET. Back it up and inspect it; refusing to overwrite." >&2
+    exit 1
+  fi
+  cat > "$SNIPPET" <<CONF
+# Include this inside the existing HTTPS server block for ${DOMAIN}.
+location = ${BASE_PATH} {
+    return 301 ${BASE_PATH}/;
+}
+location ^~ ${BASE_PATH}/ {
+    proxy_pass http://127.0.0.1:${APP_PORT};
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_read_timeout 60s;
+}
+CONF
+  cat <<SUMMARY
+Snippet created: ${SNIPPET}
+IMPORTANT: the active nginx configuration has NOT been changed or reloaded.
+1. Back up your existing nginx configuration.
+2. Inside the EXISTING HTTPS server block for ${DOMAIN}, add:
+   include ${SNIPPET};
+   Resolve any existing ${BASE_PATH} location conflict first.
+3. Confirm ${APP_DIR}/.env contains BASE_PATH=${BASE_PATH} and PORT=${APP_PORT}.
+4. Run: sudo systemctl restart ${SERVICE_NAME}
+5. Run: sudo nginx -t && sudo systemctl reload nginx
+6. Check: curl -i http://127.0.0.1:${APP_PORT}${BASE_PATH}/api/health
+          curl -i https://${DOMAIN}${BASE_PATH}/api/health
+No certificate was requested; use your existing certificate on this hostname.
+SUMMARY
+  exit 0
+fi
+
 log "Installing nginx & certbot..."
 apt-get update -qq
 apt-get install -y -qq nginx certbot python3-certbot-nginx >/dev/null
 
 # ---------- Build nginx config ----------
-if [ -n "$BASE_PATH" ]; then
-  log "Writing nginx config for https://${DOMAIN}${BASE_PATH} (sub-path mode)..."
-  cat > "/etc/nginx/sites-available/teligram-suite" <<CONF
-server {
-    listen 80;
-    server_name ${DOMAIN};
-
-    client_max_body_size 10m;
-
-    # Also allow the root domain to reach the app (for health checks / redirects)
-    location = /api/health {
-        proxy_pass http://127.0.0.1:${APP_PORT};
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
-
-    # Teligram Suite panel under ${BASE_PATH}
-    location ${BASE_PATH} {
-        proxy_pass http://127.0.0.1:${APP_PORT};
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_set_header X-Forwarded-Prefix ${BASE_PATH};
-        proxy_set_header Upgrade \$http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_read_timeout 300s;
-    }
-}
-CONF
-else
   log "Writing nginx config for https://${DOMAIN} (root domain mode)..."
   cat > "/etc/nginx/sites-available/teligram-suite" <<CONF
 server {
@@ -92,15 +103,9 @@ server {
     }
 }
 CONF
-fi
 
-# Only replace default site if we're taking the root of this domain; if another
-# site already uses this domain's root (e.g. insta.amirrezasalehi.ir), keep it.
-if [ -z "$BASE_PATH" ]; then
-  ln -sf /etc/nginx/sites-available/teligram-suite /etc/nginx/sites-enabled/teligram-suite
-else
-  ln -sf /etc/nginx/sites-available/teligram-suite /etc/nginx/sites-enabled/teligram-suite-telegram
-fi
+# Root-domain mode only; sub-path mode returned above.
+ln -sf /etc/nginx/sites-available/teligram-suite /etc/nginx/sites-enabled/teligram-suite
 nginx -t
 systemctl reload nginx
 
