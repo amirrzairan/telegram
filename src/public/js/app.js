@@ -1,4 +1,4 @@
-/* App shell: router, auth, sidebar */
+/* App shell: router, auth, sidebar, theme, command palette */
 const App = {
   currentPage: null,
   admin: null,
@@ -20,6 +20,85 @@ const App = {
     };
   },
 
+  /* ---------- Theme ---------- */
+  applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('teligram_theme', theme); } catch { /* ignore */ }
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  },
+  toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    this.applyTheme(cur);
+  },
+
+  /* ---------- Sidebar collapse ---------- */
+  applyCollapsed(collapsed) {
+    const shell = document.getElementById('app-shell');
+    if (!shell) return;
+    shell.classList.toggle('sidebar-collapsed', collapsed);
+    try { localStorage.setItem('teligram_sidebar_collapsed', collapsed ? '1' : '0'); } catch { /* ignore */ }
+  },
+
+  /* ---------- Command palette ---------- */
+  initPalette() {
+    const root = document.getElementById('palette-root');
+    const input = document.getElementById('palette-input');
+    const list = document.getElementById('palette-list');
+    const items = [
+      ['داشبورد', 'dashboard', '#/dashboard', '📊'],
+      ['کاربران', 'users', '#/users', '👥'],
+      ['ربات‌های تلگرام', 'bots', '#/bots', '🤖'],
+      ['کانال‌ها و گروه‌ها', 'channels', '#/channels', '📢'],
+      ['پست‌ها', 'posts', '#/posts', '📝'],
+      ['پاسخ‌های خودکار', 'auto-replies', '#/auto-replies', '💬'],
+      ['کمپین‌ها (ارسال گروهی)', 'campaigns', '#/campaigns', '🚀'],
+      ['واتساپ', 'whatsapp', '#/whatsapp', '🟢'],
+      ['لندینگ‌ها', 'landing', '#/landing', '🧩'],
+      ['آنالیتیکس', 'analytics', '#/analytics', '📈'],
+      ['تنظیمات', 'settings', '#/settings', '⚙️'],
+    ];
+    let filtered = items;
+    let cursor = 0;
+
+    const renderList = () => {
+      list.innerHTML = filtered.length
+        ? filtered.map(([label, key, href, icon], i) => `
+            <a href="${href}" data-pal-item style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--text-2);${i === cursor ? 'background:var(--primary-soft);color:var(--primary-700)' : ''}">
+              <span style="font-size:16px">${icon}</span><span style="flex:1">${label}</span>
+              <span class="mono" style="opacity:.45;font-size:11px">${key}</span>
+            </a>`).join('')
+        : `<div class="empty" style="padding:20px">نتیجه‌ای پیدا نشد</div>`;
+      list.querySelectorAll('[data-pal-item]').forEach((a) => {
+        a.onclick = () => { App.closePalette(); };
+      });
+    };
+    const open = () => {
+      root.classList.remove('hidden');
+      input.value = ''; filtered = items; cursor = 0; renderList();
+      setTimeout(() => input.focus(), 40);
+    };
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      filtered = !q ? items : items.filter(([label, key]) => label.toLowerCase().includes(q) || key.includes(q));
+      cursor = 0;
+      renderList();
+    };
+
+    input.oninput = filter;
+    input.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); cursor = Math.min(cursor + 1, filtered.length - 1); renderList(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); cursor = Math.max(cursor - 1, 0); renderList(); }
+      else if (e.key === 'Enter') { e.preventDefault(); const item = filtered[cursor]; if (item) { location.hash = item[2]; App.closePalette(); } }
+      else if (e.key === 'Escape') { App.closePalette(); }
+    };
+    root.onclick = (e) => { if (e.target === root) App.closePalette(); };
+
+    document.getElementById('palette-btn').onclick = open;
+    this.closePalette = () => root.classList.add('hidden');
+    this.openPalette = open;
+  },
+
   async boot() {
     const loginView = document.getElementById('login-view');
     const shell = document.getElementById('app-shell');
@@ -36,7 +115,21 @@ const App = {
     shell.classList.remove('hidden');
     document.getElementById('admin-name').textContent = this.admin.username;
     document.getElementById('admin-avatar').textContent = (this.admin.username || 'A')[0].toUpperCase();
-    window.addEventListener('hashchange', () => this.route());
+
+    this.applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+    if (document.documentElement.classList.contains('pre-collapsed') || localStorage.getItem('teligram_sidebar_collapsed') === '1') {
+      this.applyCollapsed(true);
+    }
+    document.documentElement.classList.remove('pre-collapsed');
+
+    if (!this._listenersBound) {
+      window.addEventListener('hashchange', () => this.route());
+      document.getElementById('topbar').addEventListener('scroll', () => {}, { passive: true });
+      window.addEventListener('scroll', () => {
+        document.getElementById('topbar')?.classList.toggle('scrolled', window.scrollY > 4);
+      }, { passive: true });
+      this._listenersBound = true;
+    }
     await this.route();
   },
 
@@ -68,18 +161,16 @@ const App = {
     document.getElementById('page-title').textContent = page.title || 'پنل';
     document.getElementById('topbar-actions').innerHTML = page.actions || '';
     document.getElementById('page-title').dataset.page = pageKey;
+    document.title = `${page.title || 'پنل'} — Teligram Suite`;
 
     const content = document.getElementById('content');
-    content.innerHTML = `<div class="empty">⏳ در حال بارگذاری…</div>`;
+    content.innerHTML = UI.loading();
     try {
       await page.render(content, { params, query });
-      if (page.actions) {
-        // bind handlers for elements already bound inside render() via querying topbar again
-      }
     } catch (err) {
       content.innerHTML = `<div class="card"><div class="card-body">${UI.empty('⚠️', err.message || 'خطا در بارگذاری')}</div></div>`;
     }
-    document.querySelector('.sidebar')?.classList.remove('open');
+    document.getElementById('sidebar')?.classList.remove('open');
   },
 
   refresh() {
@@ -93,6 +184,8 @@ const App = {
       const errEl = document.getElementById('login-error');
       errEl.classList.add('hidden');
       const { username, password } = UI.formToObject(loginForm);
+      const btn = loginForm.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'در حال ورود…';
       try {
         const res = await API.post('/auth/login', { username, password });
         API.setToken(res.token);
@@ -101,6 +194,8 @@ const App = {
       } catch (err) {
         errEl.textContent = err.message;
         errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'ورود به پنل';
       }
     };
 
@@ -111,16 +206,28 @@ const App = {
       this.showLogin();
     };
 
-    const sidebar = document.querySelector('.sidebar');
+    const sidebar = document.getElementById('sidebar');
     document.getElementById('menu-toggle').onclick = () => sidebar.classList.toggle('open');
+    document.getElementById('collapse-btn').onclick = () => {
+      const shell = document.getElementById('app-shell');
+      this.applyCollapsed(!shell.classList.contains('sidebar-collapsed'));
+    };
+    document.getElementById('theme-toggle').onclick = () => this.toggleTheme();
+    this.initPalette();
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') UI.closeModal();
+      if (e.key === 'Escape') { UI.closeModal(); this.closePalette?.(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openPalette?.(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        const shell = document.getElementById('app-shell');
+        this.applyCollapsed(!shell.classList.contains('sidebar-collapsed'));
+      }
     });
 
     // Close modal buttons injected dynamically
     document.addEventListener('click', (e) => {
-      if (e.target.matches?.('[data-close-modal]')) UI.closeModal();
+      if (e.target.closest?.('[data-close-modal]')) UI.closeModal();
     });
 
     this.boot();

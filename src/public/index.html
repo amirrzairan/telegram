@@ -4,10 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teligram Suite — مدیریت تلگرام و واتساپ</title>
+  <script>
+    // Apply saved theme before first paint (no flash)
+    (function () {
+      try {
+        var t = localStorage.getItem('teligram_theme');
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('teligram_sidebar_collapsed') === '1') document.documentElement.classList.add('pre-collapsed');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/css/app.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23229ED9'/%3E%3Cpath d='M22 48l48-20-9 45-15-11-8 8-2-15z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231f9be0'/%3E%3Cstop offset='1' stop-color='%237c5cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M24 49l46-19-8.5 43-14.5-10.5-7.5 7.5-2-14z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
+  <!-- ============ Login ============ -->
   <div id="login-view" class="login-view hidden">
     <div class="login-card">
       <div class="login-logo">
@@ -31,27 +43,28 @@
     </div>
   </div>
 
+  <!-- ============ App ============ -->
   <div id="app-shell" class="app-shell hidden">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <span class="logo-mark">✈</span>
+        <span class="logo-mark" style="width:40px;height:40px;font-size:18px;border-radius:12px">✈</span>
         <span class="brand-name">Teligram Suite</span>
       </div>
       <nav class="nav" id="nav">
-        <a href="#/dashboard" data-route="dashboard"><span>📊</span>داشبورد</a>
-        <a href="#/users" data-route="users"><span>👥</span>کاربران</a>
+        <a href="#/dashboard" data-route="dashboard"><span>📊</span><b>داشبورد</b></a>
+        <a href="#/users" data-route="users"><span>👥</span><b>کاربران</b></a>
         <div class="nav-title">تلگرام</div>
-        <a href="#/bots" data-route="bots"><span>🤖</span>ربات‌ها</a>
-        <a href="#/channels" data-route="channels"><span>📢</span>کانال‌ها</a>
-        <a href="#/posts" data-route="posts"><span>📝</span>پست‌ها</a>
-        <a href="#/auto-replies" data-route="auto-replies"><span>💬</span>پاسخ خودکار</a>
+        <a href="#/bots" data-route="bots"><span>🤖</span><b>ربات‌ها</b></a>
+        <a href="#/channels" data-route="channels"><span>📢</span><b>کانال‌ها</b></a>
+        <a href="#/posts" data-route="posts"><span>📝</span><b>پست‌ها</b></a>
+        <a href="#/auto-replies" data-route="auto-replies"><span>💬</span><b>پاسخ خودکار</b></a>
         <div class="nav-title">ارسال پیام</div>
-        <a href="#/campaigns" data-route="campaigns"><span>🚀</span>کمپین‌ها</a>
-        <a href="#/whatsapp" data-route="whatsapp"><span>🟢</span>واتساپ</a>
+        <a href="#/campaigns" data-route="campaigns"><span>🚀</span><b>کمپین‌ها</b></a>
+        <a href="#/whatsapp" data-route="whatsapp"><span>🟢</span><b>واتساپ</b></a>
         <div class="nav-title">رشد</div>
-        <a href="#/landing" data-route="landing"><span>🧩</span>لندینگ‌ها</a>
-        <a href="#/analytics" data-route="analytics"><span>📈</span>آنالیتیکس</a>
-        <a href="#/settings" data-route="settings"><span>⚙️</span>تنظیمات</a>
+        <a href="#/landing" data-route="landing"><span>🧩</span><b>لندینگ‌ها</b></a>
+        <a href="#/analytics" data-route="analytics"><span>📈</span><b>آنالیتیکس</b></a>
+        <a href="#/settings" data-route="settings"><span>⚙️</span><b>تنظیمات</b></a>
       </nav>
       <div class="sidebar-footer">
         <div class="admin-chip">
@@ -61,18 +74,32 @@
             <small>مدیر سیستم</small>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" id="logout-btn">خروج</button>
+        <button class="btn btn-ghost btn-sm" id="logout-btn">خروج از حساب</button>
       </div>
     </aside>
 
     <main class="main">
-      <header class="topbar">
+      <header class="topbar" id="topbar">
         <button class="menu-toggle" id="menu-toggle" aria-label="منو">☰</button>
+        <button class="collapse-btn" id="collapse-btn" title="جمع/باز کردن منو (Ctrl+B)">⇤</button>
         <h2 id="page-title">داشبورد</h2>
         <div class="topbar-actions" id="topbar-actions"></div>
+        <button class="collapse-btn" id="theme-toggle" title="تغییر تم روشن/تاریک">🌙</button>
+        <button class="collapse-btn" id="palette-btn" title="جستجوی سریع (Ctrl+K)">⌘K</button>
       </header>
       <section id="content" class="content"></section>
     </main>
+  </div>
+
+  <!-- ============ Command palette ============ -->
+  <div id="palette-root" class="modal-root hidden">
+    <div class="modal" style="max-width:520px;align-self:start;margin-top:12vh">
+      <div class="modal-body" style="padding:14px">
+        <input id="palette-input" placeholder="رفتن به بخش… (مثلاً کاربران، واتساپ، لندینگ)" autocomplete="off"
+          style="width:100%;padding:13px 15px;border:1.5px solid var(--border);border-radius:13px;font-family:inherit;font-size:14px;background:var(--surface-2);color:var(--text);outline:none">
+        <div id="palette-list" style="margin-top:10px;display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto"></div>
+      </div>
+    </div>
   </div>
 
   <div id="toast-root" class="toast-root"></div>
