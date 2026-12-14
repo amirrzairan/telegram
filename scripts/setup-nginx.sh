@@ -41,11 +41,10 @@ if [ -n "$BASE_PATH" ]; then
   SNIPPETS_DIR="${NGINX_SNIPPETS_DIR:-/etc/nginx/snippets}"
   mkdir -p "$SNIPPETS_DIR"
   SNIPPET="${SNIPPETS_DIR}/teligram-suite-subpath.conf"
-  if [ -e "$SNIPPET" ]; then
-    echo "Snippet already exists: $SNIPPET. Back it up and inspect it; refusing to overwrite." >&2
-    exit 1
-  fi
-  cat > "$SNIPPET" <<CONF
+  # Compare first; never overwrite an existing or symlinked configuration.
+  TEMP_SNIPPET="$(mktemp "${SNIPPETS_DIR}/.teligram-suite.XXXXXX")"
+  trap 'rm -f "$TEMP_SNIPPET"' EXIT
+  cat > "$TEMP_SNIPPET" <<CONF
 # Include this inside the existing HTTPS server block for ${DOMAIN}.
 location = ${BASE_PATH} {
     return 301 ${BASE_PATH}/;
@@ -60,8 +59,28 @@ location ^~ ${BASE_PATH}/ {
     proxy_read_timeout 60s;
 }
 CONF
+  chmod 644 "$TEMP_SNIPPET"
+  if [ -L "$SNIPPET" ]; then
+    echo "Snippet is a symlink: $SNIPPET. Inspect it manually; refusing to overwrite." >&2
+    exit 1
+  elif [ -e "$SNIPPET" ]; then
+    if [ ! -f "$SNIPPET" ] || ! cmp -s "$TEMP_SNIPPET" "$SNIPPET"; then
+      echo "Snippet differs: $SNIPPET. It was NOT changed; back it up and inspect the domain, locations and proxy port before editing." >&2
+      exit 1
+    fi
+    echo "Snippet already exists and matches: $SNIPPET (unchanged)."
+  else
+    # Atomic create without replacing a file created by another process.
+    if ! ln "$TEMP_SNIPPET" "$SNIPPET"; then
+      echo "Could not safely create $SNIPPET; inspect the existing file and retry." >&2
+      exit 1
+    fi
+    echo "Snippet created: $SNIPPET"
+  fi
+  rm -f "$TEMP_SNIPPET"
+  trap - EXIT
   cat <<SUMMARY
-Snippet created: ${SNIPPET}
+
 IMPORTANT: the active nginx configuration has NOT been changed or reloaded.
 1. Back up your existing nginx configuration.
 2. Inside the EXISTING HTTPS server block for ${DOMAIN}, add:
