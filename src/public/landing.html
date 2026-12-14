@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>صفحه فرود</title>
+  <link rel="stylesheet" href="/css/landing.css">
+</head>
+<body>
+  <div id="lp-root"><div class="lp-loading">در حال بارگذاری…</div></div>
+  <div id="lp-toast" class="lp-toast hidden"></div>
+  <script>
+  (async function () {
+    const slug = decodeURIComponent(location.pathname.split('/').pop() || '');
+    const root = document.getElementById('lp-root');
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const toast = (msg) => {
+      const t = document.getElementById('lp-toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    };
+    let page;
+    try {
+      const res = await fetch(`/api/public/landing/${encodeURIComponent(slug)}`);
+      if (!res.ok) throw new Error('not found');
+      page = await res.json();
+    } catch {
+      root.innerHTML = '<div class="lp-notfound"><h1>۴۰۴</h1><p>این صفحه وجود ندارد یا هنوز منتشر نشده است.</p></div>';
+      return;
+    }
+    document.title = page.title + (page.description ? ' — ' + page.description : '');
+
+    const blockHtml = (b) => {
+      switch (b.type) {
+        case 'hero':
+          return `<section class="lp-hero" ${b.image ? `style="background-image:linear-gradient(rgba(12,20,40,.62),rgba(12,20,40,.72)),url('${esc(b.image)}')"` : ''}>
+            <div class="lp-container">
+              <h1>${esc(b.title || page.title)}</h1>
+              ${b.subtitle ? `<p class="lp-hero-sub">${esc(b.subtitle)}</p>` : ''}
+              ${b.cta ? `<a class="lp-btn lp-btn-primary lp-btn-lg" href="${esc(b.cta_link || '#lead-form')}" ${b.cta_link && /^https?:/.test(b.cta_link) ? 'target="_blank" rel="noopener"' : ''}>${esc(b.cta)}</a>` : ''}
+            </div>
+          </section>`;
+        case 'features': {
+          const items = String(b.items || '').split('\n').map((s) => s.trim()).filter(Boolean);
+          return `<section class="lp-section"><div class="lp-container">
+            ${b.title ? `<h2 class="lp-title">${esc(b.title)}</h2>` : ''}
+            <div class="lp-features">${items.map((it) => {
+              const [t, ...d] = it.split('|');
+              return `<div class="lp-feature"><div class="lp-feature-icon">✦</div><h3>${esc(t.trim())}</h3>${d.length ? `<p>${esc(d.join('|').trim())}</p>` : ''}</div>`;
+            }).join('')}</div>
+          </div></section>`;
+        }
+        case 'text':
+          return `<section class="lp-section"><div class="lp-container lp-text-block">
+            ${b.title ? `<h2 class="lp-title">${esc(b.title)}</h2>` : ''}
+            <div class="lp-prose">${esc(b.body || '').replace(/\n/g, '<br>')}</div>
+          </div></section>`;
+        case 'gallery': {
+          const imgs = String(b.images || '').split('\n').map((s) => s.trim()).filter(Boolean);
+          return `<section class="lp-section lp-section-alt"><div class="lp-container">
+            ${b.title ? `<h2 class="lp-title">${esc(b.title)}</h2>` : ''}
+            <div class="lp-gallery">${imgs.map((src) => `<img src="${esc(src)}" alt="" loading="lazy">`).join('')}</div>
+          </div></section>`;
+        }
+        case 'form': {
+          const fields = String(b.fields || 'name,phone,email,message').split(',').map((s) => s.trim()).filter(Boolean);
+          const labels = { name: 'نام و نام خانوادگی', phone: 'شماره تماس', email: 'ایمیل', message: 'پیام شما', company: 'نام شرکت' };
+          return `<section class="lp-section" id="lead-form"><div class="lp-container lp-form-wrap">
+            <div class="lp-form-card">
+              <h2 class="lp-title" style="text-align:center">${esc(b.title || 'فرم ثبت‌نام')}</h2>
+              ${b.description ? `<p class="lp-form-desc">${esc(b.description)}</p>` : ''}
+              <form class="lp-form" data-lead-form>
+                ${fields.map((f) => {
+                  const isArea = f === 'message';
+                  const type = f === 'email' ? 'email' : f === 'phone' ? 'tel' : 'text';
+                  return `<label class="lp-field">${esc(labels[f] || f)}
+                    ${isArea ? `<textarea name="${esc(f)}" rows="4" placeholder="${esc(labels[f] || f)}"></textarea>`
+                             : `<input name="${esc(f)}" type="${type}" placeholder="${esc(labels[f] || f)}" ${f === 'phone' ? 'inputmode="tel" dir="ltr"' : ''}>`}
+                  </label>`;
+                }).join('')}
+                <button class="lp-btn lp-btn-primary lp-btn-block" type="submit">${esc(b.button || 'ثبت درخواست')}</button>
+                <p class="lp-form-note">اطلاعات شما محفوظ است 🔒</p>
+              </form>
+            </div>
+          </div></section>`;
+        }
+        case 'cta': {
+          const link = b.telegram ? `https://t.me/${String(b.telegram).replace(/^@/, '')}` : (b.link || '#lead-form');
+          return `<section class="lp-cta"><div class="lp-container">
+            <h2>${esc(b.title || 'همین حالا شروع کنید')}</h2>
+            ${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ''}
+            ${b.button ? `<a class="lp-btn lp-btn-light lp-btn-lg" href="${esc(link)}" ${/^https?:/.test(link) ? 'target="_blank" rel="noopener"' : ''}>${esc(b.button)}</a>` : ''}
+          </div></section>`;
+        }
+        case 'contact':
+          return `<section class="lp-section lp-section-alt"><div class="lp-container">
+            <h2 class="lp-title">${esc(b.title || 'اطلاعات تماس')}</h2>
+            <div class="lp-contact">
+              ${b.phone ? `<div class="lp-contact-item"><span>📞</span><a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a></div>` : ''}
+              ${b.email ? `<div class="lp-contact-item"><span>✉️</span><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></div>` : ''}
+              ${b.address ? `<div class="lp-contact-item"><span>📍</span><span>${esc(b.address)}</span></div>` : ''}
+            </div>
+          </div></section>`;
+        default:
+          return '';
+      }
+    };
+
+    root.innerHTML = `
+      <main class="lp-main">${(page.blocks || []).map(blockHtml).join('') || `<section class="lp-section"><div class="lp-container"><h1>${esc(page.title)}</h1><p>${esc(page.description || '')}</p></div></section>`}</main>
+      <footer class="lp-footer"><div class="lp-container">© ${new Date().getFullYear()} ${esc(page.title)} — طراحی‌شده با Teligram Suite</div></footer>`;
+
+    // Bind lead form(s)
+    root.querySelectorAll('[data-lead-form]').forEach((form) => {
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('button[type=submit]');
+        const fd = new FormData(form);
+        const payload = {};
+        fd.forEach((v, k) => { payload[k] = String(v).trim(); });
+        btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'در حال ارسال…';
+        try {
+          const res = await fetch(`/api/public/landing/${encodeURIComponent(slug)}/submit`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'خطا در ارسال');
+          form.innerHTML = `<div class="lp-success"><div class="lp-success-icon">✓</div><h3>${esc(data.message || 'ثبت شد!')}</h3><p>به‌زودی با شما تماس می‌گیریم.</p></div>`;
+          toast(data.message || 'اطلاعات ثبت شد');
+        } catch (err) {
+          toast(err.message || 'ارسال ناموفق بود');
+          btn.disabled = false; btn.textContent = btn.dataset.label || 'ارسال';
+        }
+      };
+    });
+
+    // Smooth scroll for in-page anchors
+    root.querySelectorAll('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const target = root.querySelector(a.getAttribute('href'));
+        if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

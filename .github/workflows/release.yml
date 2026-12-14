@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Package installer bundle
+        run: |
+          mkdir -p dist
+          cp scripts/install.sh dist/install.sh
+          cp scripts/setup-nginx.sh dist/setup-nginx.sh
+          cp scripts/update.sh dist/update.sh
+          chmod +x dist/*.sh
+          tar -czf dist/teligram-suite.tar.gz --exclude=node_modules --exclude=.git --exclude=data .
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## 🚀 Teligram Suite ${{ inputs.tag || github.ref_name }}
+
+            ### نصب سریع روی Ubuntu (یک خط دستور)
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash
+            ```
+
+            یا با نسخهٔ این انتشار:
+            ```bash
+            curl -fsSL https://github.com/amirrzairan/telegram/releases/download/${{ inputs.tag || github.ref_name }}/install.sh | sudo bash
+            ```
+
+            پس از نصب: پنل روی `http://SERVER_IP:3000` در دسترس است (admin / admin123 — تغییر دهید).
+
+            برای HTTPS و وبهوک تلگرام:
+            ```bash
+            sudo bash /opt/teligram-suite/scripts/setup-nginx.sh panel.example.com you@example.com
+            ```
+          files: |
+            dist/install.sh
+            dist/setup-nginx.sh
+            dist/update.sh
+            dist/teligram-suite.tar.gz
