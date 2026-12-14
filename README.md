@@ -79,6 +79,8 @@ journalctl -u teligram-suite -f
 
 ## 🔒 HTTPS + دامنه (برای وبهوک تلگرام لازم است)
 
+راهنمای کامل دامنهٔ شما، تنظیمات ایمن و عیب‌یابی: [راهنمای HTTPS و وبهوک](docs/https-webhook-fa.md). در صورت استفاده از polling، HTTPS برای دریافت پیام ربات الزامی نیست؛ وبهوک به HTTPS عمومی معتبر نیاز دارد.
+
 ```bash
 sudo bash /opt/teligram-suite/scripts/setup-nginx.sh panel.example.com you@example.com
 ```
@@ -111,7 +113,7 @@ include /etc/nginx/snippets/teligram-suite-subpath.conf;
 
 سپس در پنل → **تنظیمات** → «آدرس عمومی» را `https://insta.example.com/telegram` قرار دهید. لندینگ‌ها هم در `https://insta.example.com/telegram/p/<slug>` منتشر می‌شوند و وبهوک تلگرام روی `https://insta.example.com/telegram/api/webhook/telegram/<botId>` خواهد بود.
 
-> نکته: اسکریپت `setup-nginx.sh` به `location /` سایت فعلی دست نمی‌زند و فقط بلوک `location /telegram` را اضافه می‌کند.
+> نکته: این اسکریپت در حالت زیرمسیر فقط snippet می‌سازد؛ درج آن در بلوک HTTPS موجود و تست/بارگذاری مجدد Nginx بر عهدهٔ مدیر سرور است.
 
 ---
 

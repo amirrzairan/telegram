@@ -21,5 +21,6 @@ jobs:
         run: |
           bash -n scripts/install.sh
           bash -n scripts/setup-nginx.sh
+          bash -n scripts/check-webhook.sh
           bash -n scripts/update.sh
           bash -n install.sh
