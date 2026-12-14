@@ -1,1 +1,171 @@
-# telegram
+# Teligram Suite ✈
+
+**سیستم کامل مدیریت تلگرام، کانال‌ها، ربات‌ها، واتساپ، کاربران و لندینگ‌پیج — با نصب یک‌خطی روی Ubuntu.**
+
+A complete self-hosted dashboard to manage Telegram bots, channels & groups, scheduled posts, auto-replies, bulk campaigns over Telegram/WhatsApp, user/CRM management, landing page builder with lead capture, analytics and settings.
+
+---
+
+## ✨ امکانات (Features)
+
+| بخش | امکانات |
+|---|---|
+| 🤖 **ربات‌های تلگرام** | افزودن با توکن BotFather، تست اتصال، تنظیم/حذف وبهوک، ربات پیش‌فرض، دریافت پیام‌ها |
+| 📢 **کانال‌ها و گروه‌ها** | اتصال با `@username` یا `-100…`، همگام‌سازی عنوان/اعضا/توضیحات از تلگرام |
+| 📝 **پست‌ها** | پیش‌نویس، انتشار فوری، **زمان‌بندی خودکار**، پشتیبانی عکس و HTML، حذف از تلگرام |
+| 💬 **پاسخ خودکار** | قوانین کلمه کلیدی (شامل/دقیق/شروع با) با شمارنده استفاده |
+| 🚀 **کمپین‌ها** | ارسال گروهی تلگرام / واتساپ / صف SMS، متغیر `{{name}}`، مخاطبان هدفمند، گزارش کامل ارسال |
+| 🟢 **واتساپ** | سشن چندگانه با QR (Baileys)، اتصال/قطع/خروج، ارسال پیام مستقیم، تاریخچه پیام‌ها |
+| 👥 **مدیریت کاربران (CRM)** | جستجو/فیلتر/تگ/نقش/وضعیت، خروجی CSV، ورود گروهی، ثبت خودکار لیدها |
+| 🧩 **لندینگ‌پیج** | ساخت با بلوک (هیرو، ویژگی، متن، گالری، فرم، CTA، تماس)، انتشار عمومی در `/p/slug`، فرم جذب لید که مستقیماً کاربر می‌سازد |
+| 📈 **آنالیتیکس** | نمودار روند بازدید/ثبت‌نام/پیام، صفحات برتر، منابع کاربران، رویدادها |
+| ⚙️ **تنظیمات** | مدیریت ادمین‌ها، تغییر رمز، آدرس عمومی برای وبهوک، نام سایت |
+| 🐧 **نصب Ubuntu** | اسکریپت یک‌خطی + سرویس systemd + Nginx/HTTPS اختیاری + آپدیت‌رسان |
+
+> 💾 دیتابیس: SQLite داخلی Node 22 (`node:sqlite`) — بدون نیاز به نصب جداگانه. هیچ وابستگی باینری سنگینی ندارد.
+
+---
+
+## 🚀 نصب روی Ubuntu (یک خط دستور)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash
+```
+
+اسکریپت به‌صورت خودکار:
+1. Node.js 22 را نصب می‌کند (در صورت نبود)
+2. کاربر سیستمی `teligram` می‌سازد
+3. کد را در `/opt/teligram-suite` می‌گیرد و `npm install` می‌زند
+4. فایل `.env` و دیتابیس `data/app.db` را می‌سازد
+5. سرویس systemd به نام `teligram-suite` را ثبت و **اجرا** می‌کند
+
+### گزینه‌های سفارشی‌سازی
+
+```bash
+# پورت دلخواه و مسیر دلخواه
+curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash -s -- --port=8080 --dir=/opt/mypanel
+
+# فقط نصب فایل‌ها بدون اجرا
+... | sudo bash -s -- --no-start
+
+# حذف سرویس (دیتابیس حفظ می‌شود)
+sudo bash /opt/teligram-suite/scripts/install.sh --uninstall
+```
+
+یا از نسخهٔ کلون‌شده:
+
+```bash
+git clone https://github.com/amirrzairan/telegram.git
+cd telegram
+sudo bash install.sh
+```
+
+### بعد از نصب
+
+- 🌐 پنل: `http://SERVER_IP:3000`
+- 👤 پیش‌فرض: `admin` / `admin123` ← **فوراً از تنظیمات تغییر دهید**
+- 📁 نصب: `/opt/teligram-suite` — 🗄 دیتابیس: `/opt/teligram-suite/data/app.db`
+
+```bash
+systemctl status  teligram-suite
+systemctl restart teligram-suite
+journalctl -u teligram-suite -f
+```
+
+---
+
+## 🔒 HTTPS + دامنه (برای وبهوک تلگرام لازم است)
+
+```bash
+sudo bash /opt/teligram-suite/scripts/setup-nginx.sh panel.example.com you@example.com
+```
+
+سپس در پنل → **تنظیمات** → «آدرس عمومی» را `https://panel.example.com` قرار دهید. حالا در صفحهٔ **ربات‌ها** دکمهٔ «تنظیم وبهوک» را بزنید (آدرس وبهوک: `https://panel.example.com/api/webhook/telegram/<botId>`).
+
+> بدون HTTPS می‌توانید برای تست از `TELEGRAM_POLLING=1` در `.env` استفاده کنید.
+
+---
+
+## 🔗 اتصال واتساپ
+
+1. وارد بخش **واتساپ** شوید → «+ سشن جدید»
+2. دکمه «اتصال» را بزنید → QR نمایش داده می‌شود
+3. در اپ واتساپ: **Linked Devices → Link a Device** و QR را اسکن کنید
+
+اطلاعات اتصال در `/opt/teligram-suite/data/wa/<sessionId>` ذخیره می‌شود و بعد از ری‌استارت خودکار وصل می‌شود.
+
+---
+
+## 🧩 ساخت لندینگ
+
+1. **لندینگ‌ها** → «+ لندینگ جدید» (عنوان + اسلاگ)
+2. در ویرایشگر، بلوک‌ها را اضافه/چیدمان کنید: هیرو، ویژگی‌ها، متن، گالری، فرم، CTA، تماس
+3. «انتشار» را بزنید — صفحه در `https://<دامنه>/p/<اسلاگ>` در دسترس است
+4. هر ثبت‌نام فرم، به‌صورت خودکار در **کاربران** با منبع `landing:<slug>` و تگ `lead` ذخیره می‌شود
+
+---
+
+## 🗂 ساختار پروژه
+
+```
+src/
+  server.js            ورودی Express + وبهوک + سرویس استاتیک
+  lib/
+    db.js              SQLite + مایگریشن + تنظیمات + رویدادها
+    auth.js            رمز scrypt + توکن سشن
+    telegram.js        کلاینت Bot API + هندلر آپدیت/پاسخ خودکار
+    whatsapp.js        مدیریت سشن‌های Baileys + QR + ارسال
+    scheduler.js       انتشار پست‌های زمان‌بندی‌شده + کمپین‌ها
+    http.js, env.js
+  routes/              auth, dashboard, users, bots, channels, posts, campaigns,
+                       autoreplies, whatsapp, landing, public, analytics, settings
+  public/
+    index.html         پنل مدیریت (SPA فارسی RTL)
+    landing.html       رندر عمومی لندینگ /p/:slug
+    js/  api.js ui.js pages.js pages2.js app.js
+    css/ app.css landing.css
+scripts/
+  install.sh           نصب یک‌خطی Ubuntu
+  setup-nginx.sh       Nginx + Let's Encrypt
+  update.sh            آپدیت از GitHub
+  seed-demo.js         داده نمونه
+test/smoke.js          تست دود سرتاسری
+```
+
+---
+
+## 💻 اجرای محلی (توسعه)
+
+```bash
+npm install
+npm run seed     # داده نمونه (اختیاری)
+npm run dev      # http://localhost:3000
+npm test         # تست دود
+```
+
+متغیرهای محیطی (`.env`): `PORT`, `HOST`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `DB_PATH`, `WA_DATA_DIR`, `TELEGRAM_POLLING`.
+
+---
+
+## 📦 انتشار و نصب از Releases
+
+با push تگ `v*` (یا اجرای دستی workflow «Release»)، فایل‌های `install.sh`، `setup-nginx.sh`، `update.sh` و بستهٔ کامل در GitHub Releases منتشر می‌شوند:
+
+```bash
+curl -fsSL https://github.com/amirrzairan/telegram/releases/latest/download/install.sh | sudo bash
+```
+
+---
+
+## 🔐 نکات امنیتی
+
+- رمز پیش‌فرض `admin123` را حتماً عوض کنید
+- `.env` و پوشه `data/` را در گیت کامیت نکنید (در `.gitignore` هستند)
+- توکن ربات‌ها در دیتابیس ذخیره می‌شود؛ دسترسی فایل‌ها را محدود نگه دارید
+- برای محیط عمومی از HTTPS و فایروال (فقط 80/443) استفاده کنید
+
+---
+
+## 📄 لایسنس
+
+MIT
