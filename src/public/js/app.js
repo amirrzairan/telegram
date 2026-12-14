@@ -163,6 +163,7 @@ const App = {
       if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     document.getElementById('page-title').textContent = page.title || 'پنل';
+    document.getElementById('breadcrumb-current').textContent = page.title || 'پنل';
     document.getElementById('topbar-actions').innerHTML = page.actions || '';
     document.getElementById('page-title').dataset.page = pageKey;
     document.title = `${page.title || 'پنل'} — Teligram Suite`;
