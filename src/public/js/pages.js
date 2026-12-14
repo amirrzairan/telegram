@@ -13,7 +13,24 @@ Pages.dashboard = {
         <div class="stat-value">${UI.num(value)}</div>
         <div class="stat-label">${label}</div>
       </div>`;
+    const adminName = (window.App && App.admin && App.admin.username) || 'مدیر';
+    const hour = new Date().getHours();
+    const greeting = hour < 5 ? 'شب بخیر' : hour < 12 ? 'صبح بخیر' : hour < 17 ? 'ظهر بخیر' : hour < 20 ? 'عصر بخیر' : 'شب بخیر';
+    const todayFa = new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     el.innerHTML = `
+      <div class="hero-banner">
+        <div>
+          <h3>${greeting}، ${UI.esc(adminName)} 👋</h3>
+          <p>خلاصهٔ وضعیت پنل شما در یک نگاه — همه‌چیز آماده است.</p>
+          <div class="hero-date">📅 ${todayFa}</div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-hero btn-sm" href="#/posts">${Icons.plus} پست جدید</a>
+          <a class="btn btn-hero btn-sm" href="#/channels">📢 کانال‌ها</a>
+          <a class="btn btn-hero btn-sm" href="#/whatsapp">🟢 واتساپ</a>
+          <a class="btn btn-hero btn-sm" href="#/landing">🧩 لندینگ</a>
+        </div>
+      </div>
       ${!d.health.telegram_configured ? `<div class="alert alert-warn">⚠️ هنوز ربات تلگرامی اضافه نکرده‌اید. از بخش <a href="#/bots" style="font-weight:700;text-decoration:underline">ربات‌ها</a> توکن ربات را ثبت کنید و از بخش <a href="#/channels" style="font-weight:700;text-decoration:underline">کانال‌ها</a> کانال خود را متصل کنید.</div>` : ''}
       <div class="grid grid-4">
         ${statCard('👥', 'کل کاربران', s.users, '#229ed9', `<span class="stat-delta delta-up">+${UI.num(s.new_users_today)} امروز</span>`)}

@@ -84,6 +84,22 @@ sudo bash /opt/teligram-suite/scripts/setup-nginx.sh panel.example.com you@examp
 
 > بدون HTTPS می‌توانید برای تست از `TELEGRAM_POLLING=1` در `.env` استفاده کنید.
 
+### 🌐 نصب زیر زیرمسیر (مثلاً `https://example.com/telegram`)
+
+اگر پنل باید زیر یک زیرمسیر روی دامنهٔ موجود اجرا شود (بدون دست‌زدن به سایت اصلی):
+
+```bash
+# 1) نصب با BASE_PATH
+curl -fsSL https://raw.githubusercontent.com/amirrzairan/telegram/main/scripts/install.sh | sudo bash -s -- --base-path=/telegram
+
+# 2) پیکربندی Nginx برای دامنه + زیرمسیر
+sudo bash /opt/teligram-suite/scripts/setup-nginx.sh insta.example.com you@example.com /telegram
+```
+
+سپس در پنل → **تنظیمات** → «آدرس عمومی» را `https://insta.example.com/telegram` قرار دهید. لندینگ‌ها هم در `https://insta.example.com/telegram/p/<slug>` منتشر می‌شوند و وبهوک تلگرام روی `https://insta.example.com/telegram/api/webhook/telegram/<botId>` خواهد بود.
+
+> نکته: اسکریپت `setup-nginx.sh` به `location /` سایت فعلی دست نمی‌زند و فقط بلوک `location /telegram` را اضافه می‌کند.
+
 ---
 
 ## 🔗 اتصال واتساپ

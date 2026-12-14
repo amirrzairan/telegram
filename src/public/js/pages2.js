@@ -174,7 +174,7 @@ Pages.landing = {
       });
     };
     [el.querySelector('#lp-add'), el.querySelector('#lp-add-empty'), document.querySelector('.topbar-actions #lp-add')].filter(Boolean).forEach((b) => { b.onclick = openAdd; });
-    el.querySelectorAll('[data-copy-lp]').forEach((b) => { b.onclick = () => UI.copy(`${location.origin}/p/${b.dataset.copyLp}`); });
+    el.querySelectorAll('[data-copy-lp]').forEach((b) => { b.onclick = () => UI.copy(`${location.origin}${API.base}/p/${b.dataset.copyLp}`); });
     el.querySelectorAll('[data-pub-lp]').forEach((b) => { b.onclick = async () => { try { const r = await API.post(`/landing/${b.dataset.pubLp}/publish`); UI.success(r.published ? 'منتشر شد' : 'از حالت انتشار خارج شد'); App.refresh(); } catch (e) { UI.error(e.message); } }; });
     el.querySelectorAll('[data-del-lp]').forEach((b) => { b.onclick = async () => { if (!(await UI.confirm('لندینگ و آمار آن حذف شود؟'))) return; try { await API.del(`/landing/${b.dataset.delLp}`); UI.success('حذف شد'); App.refresh(); } catch (e) { UI.error(e.message); } }; });
   },
@@ -286,8 +286,8 @@ Pages['landing-builder'] = {
       b.onclick = async () => { const i = Number(b.dataset.downBlock); [blocks[i + 1], blocks[i]] = [blocks[i], blocks[i + 1]]; await saveBlocks(blocks); };
     });
     el.querySelector('#lb-publish').onclick = async () => { try { const r = await API.post(`/landing/${page.id}/publish`); UI.success(r.published ? 'منتشر شد' : 'لغو انتشار شد'); reload(); } catch (e) { UI.error(e.message); } };
-    el.querySelector('#lb-preview').onclick = () => window.open(`/p/${page.slug}`, '_blank');
-    el.querySelector('#lb-copy').onclick = () => UI.copy(`${location.origin}/p/${page.slug}`);
+    el.querySelector('#lb-preview').onclick = () => window.open(`${API.base}/p/${page.slug}`, '_blank');
+    el.querySelector('#lb-copy').onclick = () => UI.copy(`${location.origin}${API.base}/p/${page.slug}`);
     el.querySelector('#lb-settings').onsubmit = async (e) => {
       e.preventDefault();
       try { await API.put(`/landing/${page.id}`, UI.formToObject(e.target)); UI.success('ذخیره شد'); reload(); } catch (err) { UI.error(err.message); }
