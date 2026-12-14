@@ -90,24 +90,26 @@ fi
 
 mkdir -p "$APP_DIR"
 if [ -d "$APP_DIR/.git" ]; then
-  log "به‌روزرسانی کد از مخزن..."
-  git -C "$APP_DIR" fetch --depth 1 origin "$REPO_BRANCH" >/dev/null 2>&1 || true
-  git -C "$APP_DIR" checkout -B "$REPO_BRANCH" "origin/$REPO_BRANCH" 2>/dev/null || git -C "$APP_DIR" pull --ff-only 2>/dev/null || true
-else
-  log "دانلود کد از GitHub (${REPO_BRANCH})..."
-  # Detect a local checkout (only when this script lives in a real repo's scripts/ dir)
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
-  if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/../package.json" ] && [ -d "$SCRIPT_DIR/../src" ] && [ "$(basename "$SCRIPT_DIR")" = "scripts" ]; then
-    SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-    log "نصب از نسخه محلی: ${SRC_DIR}"
-    cp -a "$SRC_DIR/." "$APP_DIR/" 2>/dev/null || true
-    rm -rf "$APP_DIR/.git" 2>/dev/null || true
-  else
-    git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+  log "دریافت آخرین نسخه ${REPO_BRANCH} از GitHub..."
+  # The installation belongs to the service user, while this script runs as root.
+  git_app() { git -c "safe.directory=$APP_DIR" -C "$APP_DIR" "$@"; }
+  if ! git_app diff --quiet || ! git_app diff --cached --quiet; then
+    die "فایل‌های کد در ${APP_DIR} تغییر کرده‌اند؛ ابتدا از تغییرات نسخه پشتیبان بگیرید و وضعیت Git را پاک کنید. داده‌ها و .env حذف نشده‌اند."
   fi
+  # FETCH_HEAD is the exact fetched commit; a shallow fetch need not update origin/main.
+  git_app fetch --depth 1 "$REPO_URL" "$REPO_BRANCH" || die "دریافت آخرین نسخه ناموفق بود؛ نصب متوقف شد."
+  git_app checkout -B "$REPO_BRANCH" FETCH_HEAD || die "به‌روزرسانی کد ناموفق بود؛ تغییرات محلی را بررسی کنید."
+else
+  # Never copy an unrelated working directory when the script is piped to bash.
+  # Refuse to overwrite a non-Git installation containing user data.
+  if [ -n "$(ls -A "$APP_DIR")" ]; then
+    die "مسیر ${APP_DIR} خالی نیست و مخزن Git نیست؛ برای جلوگیری از حذف داده‌ها، ابتدا از .env و data نسخه پشتیبان بگیرید و نصب را در مسیر خالی انجام دهید."
+  fi
+  log "دانلود آخرین نسخه ${REPO_BRANCH} از GitHub..."
+  git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR" || die "دانلود کد ناموفق بود."
 fi
 [ -f "$APP_DIR/package.json" ] || die "دانلود کد ناموفق بود (package.json پیدا نشد)."
-ok "کد در ${APP_DIR} قرار گرفت."
+ok "کد در ${APP_DIR} قرار گرفت ($(git -c "safe.directory=$APP_DIR" -C "$APP_DIR" rev-parse --short HEAD))."
 
 # ---------- 4. dependencies ----------
 log "نصب وابستگی‌های Node..."
@@ -170,7 +172,8 @@ if [ "$NO_START" -eq 1 ]; then
   warn "با درخواست --no-start سرویس اجرا نشد."
 else
   log "راه‌اندازی سرویس..."
-  systemctl enable --now "$SERVICE_NAME" >/dev/null 2>&1 || systemctl restart "$SERVICE_NAME"
+  systemctl enable "$SERVICE_NAME" >/dev/null
+  systemctl restart "$SERVICE_NAME"
   sleep 2
   if systemctl is-active --quiet "$SERVICE_NAME"; then
     ok "سرویس در حال اجراست."
@@ -188,8 +191,8 @@ cat <<SUMMARY
   ✅  نصب Teligram Suite کامل شد!
 ==================================================================
   🌐 آدرس پنل مدیریت:   http://${IP_ADDR}:${PORT}${BASE_PATH}
-  👤 نام کاربری:        ${ADMIN_USERNAME}
-  🔑 رمز عبور:          ${ADMIN_PASSWORD}   ← حتماً از بخش تنظیمات تغییر دهید!
+  👤 حساب مدیر:          از اطلاعات حساب موجود استفاده کنید.
+  🔒 در نصب تازه، رمز پیش‌فرض را حتماً تغییر دهید.
   📁 مسیر نصب:          ${APP_DIR}
   🗄  دیتابیس:           ${APP_DIR}/data/app.db
 
