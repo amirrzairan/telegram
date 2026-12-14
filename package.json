@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node test/smoke.js && node test/installer.js",
+    "test": "node test/smoke.js && node test/installer.js && node test/ai-reply.js && node test/bot-replies.js",
     "setup": "bash scripts/install.sh --no-start",
     "seed": "node scripts/seed-demo.js",
     "install:local": "bash scripts/install.sh"

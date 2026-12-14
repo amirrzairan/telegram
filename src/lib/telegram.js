@@ -59,12 +59,14 @@ async function handleUpdate(bot, update) {
 
   const rules = db.prepare('SELECT * FROM auto_replies WHERE enabled = 1 AND (bot_id = ? OR bot_id IS NULL) ORDER BY id DESC').all(bot.id);
   const lower = text.toLowerCase();
+  let ruleMatched = false;
   for (const rule of rules) {
     const trigger = rule.trigger_text.toLowerCase();
     const matched = rule.match_type === 'exact' ? lower.trim() === trigger.trim()
       : rule.match_type === 'starts' ? lower.startsWith(trigger)
       : lower.includes(trigger);
     if (!matched) continue;
+    ruleMatched = true;
     try {
       await sendMessage(bot.token, chatId, rule.reply_text, { reply_to_message_id: msg.message_id });
       db.prepare('UPDATE auto_replies SET hits = hits + 1 WHERE id = ?').run(rule.id);
@@ -72,6 +74,17 @@ async function handleUpdate(bot, update) {
         .run(bot.id, chatId, 'out', rule.reply_text);
     } catch (err) { console.error('[auto-reply]', err.message); }
     break;
+  }
+  // AI is opt-in and limited to private, unmatched text messages.
+  if (!ruleMatched && msg.chat.type === 'private' && msg.text) {
+    try {
+      const reply = await require('./ai-reply').answer(text);
+      if (reply) {
+        await sendMessage(bot.token, chatId, reply, { parse_mode: null, reply_to_message_id: msg.message_id });
+        db.prepare('INSERT INTO messages (bot_id, chat_id, direction, text) VALUES (?, ?, ?, ?)').run(bot.id, chatId, 'out', reply);
+        event('ai_reply_sent', 'bot', bot.id);
+      }
+    } catch (err) { console.error('[ai-reply]', err.message); }
   }
   return { handled: true, chatId };
 }

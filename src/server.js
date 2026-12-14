@@ -80,6 +80,7 @@ protectedApi.use(authMiddleware);
 protectedApi.use('/dashboard', require('./routes/dashboard'));
 protectedApi.use('/users', require('./routes/users'));
 protectedApi.use('/bots', require('./routes/bots').router);
+protectedApi.use('/inbox', require('./routes/inbox'));
 protectedApi.use('/channels', require('./routes/channels'));
 protectedApi.use('/posts', require('./routes/posts'));
 protectedApi.use('/campaigns', require('./routes/campaigns'));
