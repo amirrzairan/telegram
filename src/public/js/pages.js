@@ -20,9 +20,10 @@ Pages.dashboard = {
     el.innerHTML = `
       <div class="hero-banner">
         <div>
+          <span class="hero-eyebrow">نمای کلی فضای کاری <span>✦</span></span>
           <h3>${greeting}، ${UI.esc(adminName)} 👋</h3>
-          <p>خلاصهٔ وضعیت پنل شما در یک نگاه — همه‌چیز آماده است.</p>
-          <div class="hero-date">📅 ${todayFa}</div>
+          <p>عملکرد و فعالیت‌های ارتباطی خود را در یک نگاه دنبال کنید.</p>
+          <div class="hero-date">${todayFa}</div>
         </div>
         <div class="hero-actions">
           <a class="btn btn-hero btn-sm" href="#/posts">${Icons.plus} پست جدید</a>
@@ -32,6 +33,7 @@ Pages.dashboard = {
         </div>
       </div>
       ${!d.health.telegram_configured ? `<div class="alert alert-warn">⚠️ هنوز ربات تلگرامی اضافه نکرده‌اید. از بخش <a href="#/bots" style="font-weight:700;text-decoration:underline">ربات‌ها</a> توکن ربات را ثبت کنید و از بخش <a href="#/channels" style="font-weight:700;text-decoration:underline">کانال‌ها</a> کانال خود را متصل کنید.</div>` : ''}
+      <div class="section-heading"><div><span>گزارش لحظه‌ای</span><h3>وضعیت کسب‌وکار</h3></div><p>نمایی از فعالیت‌های شما</p></div>
       <div class="grid grid-4">
         ${statCard('👥', 'کل کاربران', s.users, '#229ed9', `<span class="stat-delta delta-up">+${UI.num(s.new_users_today)} امروز</span>`)}
         ${statCard('📢', 'کانال‌ها', s.channels, '#7c5cff')}
@@ -43,6 +45,7 @@ Pages.dashboard = {
         ${statCard('📥', 'ثبت‌نام لندینگ', s.landing_submissions, '#8b5cf6', `<span class="stat-delta" style="color:var(--muted)">${UI.num(s.messages_today)} پیام امروز</span>`)}
       </div>
 
+      <div class="section-heading"><div><span>عملکرد و ارتباطات</span><h3>فعالیت‌های اخیر</h3></div></div>
       <div class="grid grid-2">
         <div class="card">
           <div class="card-head"><h3>📈 روند ۷ روز اخیر</h3></div>
