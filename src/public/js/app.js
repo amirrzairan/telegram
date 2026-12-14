@@ -7,6 +7,7 @@ const App = {
     return {
       dashboard: Pages.dashboard,
       users: Pages.users,
+      inbox: Pages.inbox,
       bots: Pages.bots,
       channels: Pages.channels,
       posts: Pages.posts,
@@ -48,6 +49,7 @@ const App = {
     const items = [
       ['داشبورد', 'dashboard', '#/dashboard', '📊'],
       ['کاربران', 'users', '#/users', '👥'],
+      ['صندوق گفتگو', 'inbox', '#/inbox', '✉️'],
       ['ربات‌های تلگرام', 'bots', '#/bots', '🤖'],
       ['کانال‌ها و گروه‌ها', 'channels', '#/channels', '📢'],
       ['پست‌ها', 'posts', '#/posts', '📝'],

@@ -68,6 +68,17 @@ async function waitForServer() {
     r = await req('GET', '/api/auth/me', null, token);
     assert.strictEqual(r.data.admin.username, 'admin');
 
+    // Inbox requires authentication and only sends to known conversations.
+    r = await req('GET', '/api/inbox');
+    assert.strictEqual(r.status, 401);
+    r = await req('GET', '/api/inbox', null, token);
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(r.data.items, []);
+    r = await req('POST', '/api/inbox/1/123', { text: 'hello' }, token);
+    assert.strictEqual(r.status, 404);
+    r = await req('POST', '/api/inbox/1/123', { text: '' }, token);
+    assert.strictEqual(r.status, 400);
+
     // --- users CRUD ---
     r = await req('POST', '/api/users', { name: 'علی رضایی', phone: '989121234567', email: 'ali@example.com', tags: 'vip, customer' }, token);
     assert.strictEqual(r.status, 201, 'create user');

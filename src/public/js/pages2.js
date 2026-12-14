@@ -328,7 +328,12 @@ Pages.analytics = {
   title: 'آنالیتیکس',
   async render(el) {
     const d = await API.get('/analytics/overview?days=14');
+    const total = (key) => d.series.reduce((sum, day) => sum + Number(day[key] || 0), 0);
     el.innerHTML = `
+      <div class="section-heading"><div><span>گزارش عملکرد</span><h3>آمار ۱۴ روز اخیر</h3></div><p>براساس داده‌های ثبت‌شده در پنل</p></div>
+      <div class="grid grid-4">
+        ${[['بازدید لندینگ', 'visits', '◉'], ['ثبت‌نام لندینگ', 'submissions', '✦'], ['کاربران جدید', 'new_users', '♙'], ['پیام ورودی تلگرام', 'telegram_messages', '✉']].map(([label, key, icon]) => `<div class="card stat-card"><div class="stat-top"><span class="stat-icon">${icon}</span></div><div class="stat-value">${UI.num(total(key))}</div><div class="stat-label">${label}</div></div>`).join('')}
+      </div>
       <div class="card">
         <div class="card-head"><h3>📈 روند ۱۴ روز اخیر</h3></div>
         <div class="card-body">
@@ -441,5 +446,38 @@ Pages.settings = {
     el.querySelectorAll('[data-del-admin]').forEach((b) => {
       b.onclick = async () => { if (!(await UI.confirm('ادمین حذف شود؟'))) return; try { await API.del(`/settings/admins/${b.dataset.delAdmin}`); UI.success('حذف شد'); App.refresh(); } catch (e) { UI.error(e.message); } };
     });
+  },
+};
+
+/* ================= BOT INBOX ================= */
+Pages.inbox = {
+  title: 'صندوق گفتگو',
+  selected: null,
+  async render(el) {
+    const { items } = await API.get('/inbox');
+    const selected = this.selected && items.find((x) => String(x.bot_id) === this.selected.bot && x.chat_id === this.selected.chat);
+    el.innerHTML = `<div class="inbox-intro"><div><span>مرکز ارتباط با مشتریان</span><h3>گفتگوهای ربات</h3><p>پیام‌های دریافت‌شده توسط ربات‌های تلگرام و پاسخ اپراتور در یک جا.</p></div><button class="btn btn-ghost btn-sm" id="inbox-refresh">↻ بروزرسانی</button></div>
+      <div class="inbox-layout card"><aside class="inbox-list"><div class="inbox-list-head">گفتگوها <span>${UI.num(items.length)}</span></div>
+      ${items.length ? items.map((x, i) => `<button class="inbox-contact ${selected === x ? 'selected' : ''}" data-conversation="${i}"><span class="inbox-avatar">✉</span><span class="inbox-contact-copy"><strong>${UI.esc(x.bot_name)}</strong><small dir="ltr">${UI.esc(x.chat_id)}</small><span>${UI.esc(x.last_text || 'پیام بدون متن')}</span></span><time>${UI.dateShort(x.created_at)}</time></button>`).join('') : '<div class="inbox-empty">هنوز پیامی از ربات‌ها دریافت نشده است.</div>'}</aside>
+      <section class="inbox-thread" id="inbox-thread"><div class="inbox-empty">یک گفتگو را برای مشاهدهٔ پیام‌ها انتخاب کنید.</div></section></div>
+      <p class="inbox-note">این بخش پیام‌های دریافتی ربات‌ها را نمایش می‌دهد؛ حساب شخصی تلگرام به اتصال جداگانه نیاز دارد.</p>`;
+    document.getElementById('inbox-refresh').onclick = () => App.refresh();
+    el.querySelectorAll('[data-conversation]').forEach((button) => {
+      button.onclick = () => { const x = items[Number(button.dataset.conversation)]; this.selected = { bot: String(x.bot_id), chat: x.chat_id }; App.refresh(); };
+    });
+    if (!selected) return;
+    const thread = document.getElementById('inbox-thread');
+    const endpoint = `/inbox/${encodeURIComponent(selected.bot_id)}/${encodeURIComponent(selected.chat_id)}`;
+    const messages = await API.get(endpoint);
+    thread.innerHTML = `<div class="inbox-thread-head"><span class="inbox-avatar">✉</span><div><strong>${UI.esc(selected.bot_name)}</strong><small dir="ltr">${UI.esc(selected.chat_id)}</small></div></div>
+      <div class="inbox-messages">${messages.items.map((m) => `<div class="message-bubble ${m.direction === 'out' ? 'out' : ''}"><div>${UI.esc(m.text || 'پیام بدون متن')}</div><time>${UI.date(m.created_at)}</time></div>`).join('')}</div>
+      <form class="inbox-compose" id="inbox-compose"><input name="text" maxlength="4096" required placeholder="پاسخ خود را بنویسید…" aria-label="متن پاسخ"><button class="btn btn-primary" type="submit">ارسال پیام ←</button></form>`;
+    const area = thread.querySelector('.inbox-messages'); area.scrollTop = area.scrollHeight;
+    thread.querySelector('#inbox-compose').onsubmit = async (e) => {
+      e.preventDefault(); const input = e.currentTarget.elements.text; const button = e.currentTarget.querySelector('button');
+      button.disabled = true;
+      try { await API.post(endpoint, { text: input.value }); await App.refresh(); }
+      catch (err) { UI.toast(err.message, 'error'); button.disabled = false; }
+    };
   },
 };
