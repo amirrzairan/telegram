@@ -15,6 +15,14 @@ router.get('/', (req, res) => {
 router.put('/', (req, res) => {
   const allowed = ['site_name', 'public_url', 'default_bot_id', 'timezone', 'support_phone'];
   const body = req.body || {};
+  if ('public_url' in body && body.public_url !== '') {
+    try {
+      if (typeof body.public_url !== 'string') throw new Error('invalid');
+      const url = new URL(body.public_url);
+      if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('invalid');
+      body.public_url = body.public_url.replace(/\/+$/, '');
+    } catch { return res.status(400).json({ error: 'آدرس عمومی باید HTTPS و بدون نام کاربری، رمز، پارامتر یا # باشد' }); }
+  }
   for (const k of allowed) if (k in body) set(k, body[k]);
   const data = {};
   for (const k of allowed) data[k] = get(k, '');
