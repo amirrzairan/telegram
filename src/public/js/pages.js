@@ -19,7 +19,7 @@ Pages.dashboard = {
     const todayFa = new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     el.innerHTML = `
       <div class="hero-banner">
-        <div class="hero-orbit" aria-hidden="true"><span>✦</span><i></i><b>✈</b></div>
+        <div class="hero-illustration" aria-hidden="true"></div>
         <div>
           <span class="hero-eyebrow">نمای کلی فضای کاری <span>✦</span></span>
           <h3>${greeting}، ${UI.esc(adminName)} 👋</h3>
@@ -599,22 +599,23 @@ Pages['auto-replies'] = {
               <td>${UI.num(r.hits)}</td>
               <td>${r.enabled ? UI.badge('فعال', 'green') : UI.badge('غیرفعال', 'gray')}</td>
               <td><div class="td-actions">
+                <button class="icon-btn" aria-label="ویرایش قانون" title="ویرایش" data-edit-ar="${r.id}">${Icons.edit}</button>
                 <button class="icon-btn" title="${r.enabled ? 'غیرفعال کردن' : 'فعال کردن'}" data-toggle-ar="${r.id}" data-enabled="${r.enabled}">${r.enabled ? Icons.pause : Icons.play}</button>
                 <button class="icon-btn" title="حذف" data-del-ar="${r.id}">${Icons.trash}</button>
               </div></td>
             </tr>`).join('')}</tbody></table></div>` : UI.empty('💬', 'هنوز قانونی ندارید', '<button class="btn btn-primary btn-sm" style="margin-top:12px" id="ar-add-empty">+ قانون جدید</button>')}
         </div>
       </div>`;
-    const openForm = () => {
+    const openForm = (rule = null) => {
       UI.modal({
-        title: 'قانون پاسخ خودکار',
+        title: rule ? 'ویرایش قانون پاسخ خودکار' : 'قانون پاسخ خودکار',
         body: `<form id="ar-form">
-          <label class="field">کلمه کلیدی *<input name="trigger_text" required placeholder="قیمت"></label>
+          <label class="field">کلمه کلیدی *<input name="trigger_text" required maxlength="500" value="${UI.esc(rule?.trigger_text || '')}" placeholder="قیمت"></label>
           <div class="field-row">
-            <label class="field">نوع تطبیق<select name="match_type">${UI.options([['contains', 'شامل باشد'], ['exact', 'دقیقاً برابر'], ['starts', 'شروع شود با']], 'contains')}</select></label>
-            <label class="field">ربات<select name="bot_id"><option value="">همه ربات‌ها</option>${bots.items.map((b) => `<option value="${b.id}">${UI.esc(b.name)}</option>`).join('')}</select></label>
+            <label class="field">نوع تطبیق<select name="match_type">${UI.options([['contains', 'شامل باشد'], ['exact', 'دقیقاً برابر'], ['starts', 'شروع شود با']], rule?.match_type || 'contains')}</select></label>
+            <label class="field">ربات<select name="bot_id"><option value="">همه ربات‌ها</option>${bots.items.map((b) => `<option value="${b.id}" ${String(rule?.bot_id || '') === String(b.id) ? 'selected' : ''}>${UI.esc(b.name)}</option>`).join('')}</select></label>
           </div>
-          <label class="field">متن پاسخ *<textarea name="reply_text" required placeholder="سلام! لیست قیمت‌ها: …"></textarea></label>
+          <label class="field">متن پاسخ *<textarea name="reply_text" required maxlength="4096" placeholder="سلام! لیست قیمت‌ها: …">${UI.esc(rule?.reply_text || '')}</textarea></label>
           <div class="form-actions">
             <button type="button" class="btn btn-ghost" data-close-modal>انصراف</button>
             <button class="btn btn-primary" type="submit">ذخیره قانون</button>
@@ -626,12 +627,13 @@ Pages['auto-replies'] = {
             e.preventDefault();
             const p = UI.formToObject(e.target);
             if (p.bot_id === '') p.bot_id = null;
-            try { await API.post('/auto-replies', p); UI.success('قانون اضافه شد'); UI.closeModal(); App.refresh(); } catch (err) { UI.error(err.message); }
+            try { if (rule) await API.put(`/auto-replies/${rule.id}`, p); else await API.post('/auto-replies', p); UI.success(rule ? 'قانون ویرایش شد' : 'قانون اضافه شد'); UI.closeModal(); App.refresh(); } catch (err) { UI.error(err.message); }
           };
         },
       });
     };
-    [el.querySelector('#ar-add'), el.querySelector('#ar-add-empty'), document.querySelector('.topbar-actions #ar-add')].filter(Boolean).forEach((b) => { b.onclick = openForm; });
+    [el.querySelector('#ar-add'), el.querySelector('#ar-add-empty'), document.querySelector('.topbar-actions #ar-add')].filter(Boolean).forEach((b) => { b.onclick = () => openForm(); });
+    el.querySelectorAll('[data-edit-ar]').forEach((b) => { b.onclick = () => openForm(data.items.find((r) => String(r.id) === b.dataset.editAr)); });
     el.querySelectorAll('[data-toggle-ar]').forEach((b) => {
       b.onclick = async () => {
         try { await API.put(`/auto-replies/${b.dataset.toggleAr}`, { enabled: b.dataset.enabled === '1' ? 0 : 1 }); App.refresh(); }

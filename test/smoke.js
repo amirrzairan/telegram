@@ -126,6 +126,13 @@ async function waitForServer() {
     const arId = r.data.id;
     r = await req('GET', '/api/auto-replies', null, token);
     assert.strictEqual(r.data.items.length, 1);
+    r = await req('PUT', `/api/auto-replies/${arId}`, { trigger_text: 'هزینه', match_type: 'exact', reply_text: 'پاسخ جدید' }, token);
+    assert.strictEqual(r.status, 200, 'edit auto reply');
+    assert.strictEqual(r.data.trigger_text, 'هزینه');
+    r = await req('PUT', `/api/auto-replies/${arId}`, { match_type: 'invalid' }, token);
+    assert.strictEqual(r.status, 400, 'invalid rule rejected');
+    r = await req('PUT', `/api/auto-replies/${arId}`, { trigger_text: '   ' }, token);
+    assert.strictEqual(r.status, 400, 'empty trigger rejected');
 
     // --- landing pages + public flow ---
     r = await req('POST', '/api/landing', { slug: 'course', title: 'دوره رایگان', blocks: [{ type: 'hero', title: 'سلام', subtitle: 'تست' }, { type: 'form', title: 'ثبت‌نام', fields: 'name,phone' }] }, token);
@@ -159,6 +166,10 @@ async function waitForServer() {
     assert.ok(r.data.topPages.length >= 1);
     r = await req('GET', '/api/dashboard', null, token);
     assert.strictEqual(r.data.stats.users, 4, 'dashboard user count (3 + 1 lead)');
+    r = await req('PUT', '/api/settings', { public_url: 'http://example.com' }, token);
+    assert.strictEqual(r.status, 400, 'public URL requires HTTPS');
+    r = await req('PUT', '/api/settings', { public_url: 'https://example.com/telegram?test=1' }, token);
+    assert.strictEqual(r.status, 400, 'public URL rejects query parameters');
     r = await req('PUT', '/api/settings', { site_name: 'پنل من', public_url: 'https://example.com' }, token);
     assert.strictEqual(r.data.settings.site_name, 'پنل من');
 
@@ -196,6 +207,9 @@ async function waitForServer() {
     let html = await htmlRes.text();
     assert.ok(html.includes(`window.__BASE_PATH__ = "${BASE_PATH}"`), 'base path injected in admin html');
     assert.ok(!html.includes('__BASE__'), 'no leftover __BASE__ placeholder');
+    r = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/assets/workspace-illustration.png`);
+    assert.strictEqual(r.status, 200, 'illustration available under subpath');
+    assert.match(r.headers.get('content-type'), /^image\/png/);
     // assets + landing under subpath
     r = await fetch(`http://127.0.0.1:${PORT2}${BASE_PATH}/css/app.css`);
     assert.strictEqual(r.status, 200, 'subpath asset ok');

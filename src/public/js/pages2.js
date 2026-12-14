@@ -381,7 +381,9 @@ Pages.settings = {
           <div class="card-body">
             <form id="set-form">
               <label class="field">نام سایت<input name="site_name" value="${UI.esc(s.site_name || '')}"></label>
-              <label class="field">آدرس عمومی (Public URL) <small>برای وبهوک تلگرام و لینک‌ها — مثال: https://panel.example.com</small><input name="public_url" class="mono" value="${UI.esc(s.public_url || '')}" placeholder="https://..."></label>
+              <label class="field">آدرس عمومی (Public URL) <small>آدرس کامل HTTPS شامل زیرمسیر، بدون /api یا مسیر وبهوک</small><input name="public_url" class="mono" dir="ltr" type="url" value="${UI.esc(s.public_url || '')}" placeholder="https://insta.amirrezasalehi.ir/telegram"></label>
+              <div class="url-suggestion"><span>آدرس پیشنهادی این پروژه: <bdi>https://insta.amirrezasalehi.ir/telegram</bdi></span><button type="button" class="btn btn-ghost btn-sm" id="use-project-url">استفاده از آدرس</button></div>
+              <p class="cell-sub">پس از ذخیره، برای هر ربات وبهوک را دوباره تنظیم کنید. تنظیم آدرس به‌تنهایی Nginx و HTTPS را راه‌اندازی نمی‌کند.</p>
               <div class="field-row">
                 <label class="field">منطقه زمانی<input name="timezone" value="${UI.esc(s.timezone || 'Asia/Tehran')}"></label>
                 <label class="field">تلفن پشتیبانی<input name="support_phone" value="${UI.esc(s.support_phone || '')}"></label>
@@ -415,6 +417,7 @@ Pages.settings = {
         </div>
       </div>`;
 
+    el.querySelector('#use-project-url').onclick = () => { el.querySelector('#set-form [name=public_url]').value = 'https://insta.amirrezasalehi.ir/telegram'; };
     el.querySelector('#set-form').onsubmit = async (e) => {
       e.preventDefault();
       try { await API.put('/settings', UI.formToObject(e.target)); UI.success('تنظیمات ذخیره شد'); } catch (err) { UI.error(err.message); }
@@ -457,11 +460,12 @@ Pages.inbox = {
     const { items } = await API.get('/inbox');
     const selected = this.selected && items.find((x) => String(x.bot_id) === this.selected.bot && x.chat_id === this.selected.chat);
     el.innerHTML = `<div class="inbox-intro"><div><span>مرکز ارتباط با مشتریان</span><h3>گفتگوهای ربات</h3><p>پیام‌های دریافت‌شده توسط ربات‌های تلگرام و پاسخ اپراتور در یک جا.</p></div><button class="btn btn-ghost btn-sm" id="inbox-refresh">↻ بروزرسانی</button></div>
-      <div class="inbox-layout card"><aside class="inbox-list"><div class="inbox-list-head">گفتگوها <span>${UI.num(items.length)}</span></div>
+      <div class="inbox-layout card"><aside class="inbox-list"><div class="inbox-list-head">گفتگوها <span>${UI.num(items.length)}</span></div><div class="inbox-search"><input type="search" id="inbox-search" placeholder="جستجو در گفتگوها…" aria-label="جستجو در گفتگوها"></div>
       ${items.length ? items.map((x, i) => `<button class="inbox-contact ${selected === x ? 'selected' : ''}" data-conversation="${i}"><span class="inbox-avatar">✉</span><span class="inbox-contact-copy"><strong>${UI.esc(x.bot_name)}</strong><small dir="ltr">${UI.esc(x.chat_id)}</small><span>${UI.esc(x.last_text || 'پیام بدون متن')}</span></span><time>${UI.dateShort(x.created_at)}</time></button>`).join('') : '<div class="inbox-empty">هنوز پیامی از ربات‌ها دریافت نشده است.</div>'}</aside>
       <section class="inbox-thread" id="inbox-thread"><div class="inbox-empty">یک گفتگو را برای مشاهدهٔ پیام‌ها انتخاب کنید.</div></section></div>
       <p class="inbox-note">این بخش پیام‌های دریافتی ربات‌ها را نمایش می‌دهد؛ حساب شخصی تلگرام به اتصال جداگانه نیاز دارد.</p>`;
     document.getElementById('inbox-refresh').onclick = () => App.refresh();
+    el.querySelector('#inbox-search').oninput = (e) => { const q = e.target.value.trim().toLocaleLowerCase(); el.querySelectorAll('[data-conversation]').forEach((b) => { b.hidden = !b.textContent.toLocaleLowerCase().includes(q); }); };
     el.querySelectorAll('[data-conversation]').forEach((button) => {
       button.onclick = () => { const x = items[Number(button.dataset.conversation)]; this.selected = { bot: String(x.bot_id), chat: x.chat_id }; App.refresh(); };
     });
